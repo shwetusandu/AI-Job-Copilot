@@ -26,7 +26,7 @@ function NativeTabLayout() {
         <Label>Tracker</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="prep">
-        <Icon sf={{ default: "book.open", selected: "book.open.fill" }} />
+        <Icon sf={{ default: "book", selected: "book.fill" }} />
         <Label>Prep</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
@@ -110,7 +110,7 @@ function ClassicTabLayout() {
           title: "Prep",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="book.open.fill" tintColor={color} size={24} />
+              <SymbolView name="book.fill" tintColor={color} size={24} />
             ) : (
               <Feather name="book-open" size={22} color={color} />
             ),
