@@ -21,6 +21,7 @@ import {
   useUpdateApplication,
   getListApplicationsQueryKey,
   getListJobsQueryKey,
+  ApplicationUpdateStatus,
 } from "@workspace/api-client-react";
 import { format } from "date-fns";
 import { useColors } from "@/hooks/useColors";
@@ -151,7 +152,7 @@ export default function TrackerScreen() {
   const handleStatusChange = async (id: number, status: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     updateApp.mutate(
-      { id, data: { status } },
+      { id, data: { status: status as ApplicationUpdateStatus } },
       {
         onSuccess: () => qc.invalidateQueries({ queryKey: getListApplicationsQueryKey() }),
         onError: () => {

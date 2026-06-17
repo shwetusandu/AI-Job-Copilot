@@ -175,7 +175,7 @@ function PrepCard({ prep, job, colors }: {
             <View style={pc.badges}>
               {(parsed.behavioralQuestions?.length ?? 0) > 0 && (
                 <View style={[pc.badge, { backgroundColor: colors.primary + "10" }]}>
-                  <Ionicons name="brain-outline" size={10} color={colors.primary} />
+                  <Ionicons name="bulb-outline" size={10} color={colors.primary} />
                   <Text style={[pc.badgeText, { color: colors.primary, fontFamily: "Inter_500Medium" }]}>
                     {parsed.behavioralQuestions!.length} behavioral
                   </Text>
@@ -210,7 +210,7 @@ function PrepCard({ prep, job, colors }: {
           {parsed.behavioralQuestions && parsed.behavioralQuestions.length > 0 && (
             <View style={pc.section}>
               <View style={pc.sectionHeader}>
-                <Ionicons name="brain-outline" size={15} color={colors.primary} />
+                <Ionicons name="bulb-outline" size={15} color={colors.primary} />
                 <Text style={[pc.sectionTitle, { color: colors.foreground, fontFamily: "Inter_600SemiBold" }]}>Behavioral Questions</Text>
               </View>
               {parsed.behavioralQuestions.map((q, i) => (

@@ -99,29 +99,13 @@ function EditPanel({
     updateApplication.mutate(
       { id: app.id, data: payload },
       {
-        onMutate: async () => {
-          await queryClient.cancelQueries({ queryKey: getListApplicationsQueryKey() });
-          const previous = queryClient.getQueryData(getListApplicationsQueryKey());
-          queryClient.setQueryData(getListApplicationsQueryKey(), (old: ApplicationRow[] | undefined) =>
-            old ? old.map((a) => (a.id === app.id ? { ...a, ...payload } : a)) : old,
-          );
-          return { previous };
-        },
-        onSuccess: (updatedApp) => {
-          queryClient.setQueryData(getListApplicationsQueryKey(), (old: ApplicationRow[] | undefined) =>
-            old ? old.map((a) => (a.id === app.id ? { ...a, ...updatedApp } : a)) : old,
-          );
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
           onClose();
           toast({ title: "Saved", description: "Application updated." });
         },
-        onError: (_err, _vars, context) => {
-          if (context?.previous) {
-            queryClient.setQueryData(getListApplicationsQueryKey(), context.previous);
-          }
+        onError: () => {
           toast({ title: "Error", description: "Failed to save changes.", variant: "destructive" });
-        },
-        onSettled: () => {
-          queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
         },
       },
     );
@@ -132,26 +116,13 @@ function EditPanel({
       deleteApplication.mutate(
         { id: app.id },
         {
-          onMutate: async () => {
-            await queryClient.cancelQueries({ queryKey: getListApplicationsQueryKey() });
-            const previous = queryClient.getQueryData(getListApplicationsQueryKey());
-            queryClient.setQueryData(getListApplicationsQueryKey(), (old: ApplicationRow[] | undefined) =>
-              old ? old.filter((a) => a.id !== app.id) : old,
-            );
-            return { previous };
-          },
           onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
             onClose();
             toast({ title: "Removed", description: "Application removed from tracker." });
           },
-          onError: (_err, _vars, context) => {
-            if (context?.previous) {
-              queryClient.setQueryData(getListApplicationsQueryKey(), context.previous);
-            }
+          onError: () => {
             toast({ title: "Error", description: "Failed to remove application.", variant: "destructive" });
-          },
-          onSettled: () => {
-            queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
           },
         },
       );
