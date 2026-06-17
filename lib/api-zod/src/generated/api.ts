@@ -102,6 +102,20 @@ export const CreateJobBody = zod.object({
 
 
 /**
+ * @summary Extract job details from a URL using AI
+ */
+export const ExtractJobFromUrlBody = zod.object({
+  "url": zod.string()
+})
+
+export const ExtractJobFromUrlResponse = zod.object({
+  "title": zod.string(),
+  "company": zod.string(),
+  "jdText": zod.string()
+})
+
+
+/**
  * @summary Get a job by ID
  */
 export const GetJobParams = zod.object({

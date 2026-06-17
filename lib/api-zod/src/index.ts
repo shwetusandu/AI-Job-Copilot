@@ -9,6 +9,8 @@ export * from "./generated/types/coverLetterInput";
 export * from "./generated/types/coverLetter";
 export * from "./generated/types/dashboardStatsByStatus";
 export * from "./generated/types/dashboardStats";
+export * from "./generated/types/extractJobFromUrlInput";
+export * from "./generated/types/extractJobFromUrlResult";
 export * from "./generated/types/errorResponse";
 export * from "./generated/types/healthStatus";
 export * from "./generated/types/interviewPrepAgentInput";

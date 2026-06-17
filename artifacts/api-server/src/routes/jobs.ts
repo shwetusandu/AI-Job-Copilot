@@ -14,6 +14,99 @@ import { buildJobExtractionPrompt } from "../lib/prompts/jobExtraction";
 
 const router: IRouter = Router();
 
+// Strip HTML tags and collapse whitespace to plain text
+function htmlToText(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+router.post("/jobs/extract-url", requireAuth, async (req, res): Promise<void> => {
+  const { url } = (req.body ?? {}) as { url?: string };
+  if (!url || typeof url !== "string" || !url.startsWith("http")) {
+    res.status(400).json({ error: "A valid http(s) URL is required" });
+    return;
+  }
+
+  let pageText: string;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (compatible; JobCopilot/1.0; +https://jobcopilot.app)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    });
+    clearTimeout(timeout);
+    if (!response.ok) {
+      res.status(400).json({ error: `Failed to fetch URL (HTTP ${response.status}). The site may require login.` });
+      return;
+    }
+    const html = await response.text();
+    pageText = htmlToText(html).slice(0, 12000); // cap to avoid token overflow
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes("abort") || msg.includes("timeout")) {
+      res.status(400).json({ error: "URL fetch timed out. Try a different URL." });
+    } else {
+      res.status(400).json({ error: "Could not fetch the URL. The site may block automated access." });
+    }
+    return;
+  }
+
+  try {
+    const prompt = `You are a job description extractor. Given the raw text of a job posting page, extract the following fields.
+
+Return ONLY a valid JSON object (no markdown, no code fences):
+{
+  "title": "exact job title",
+  "company": "company name",
+  "jdText": "full job description text including responsibilities, requirements, and qualifications — as much detail as possible"
+}
+
+If you cannot confidently determine a field, use an empty string.
+
+Page text:
+${pageText}`;
+
+    const aiResponse = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 4096,
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    const raw = (aiResponse.choices[0]?.message?.content ?? "").trim();
+    const cleaned = raw
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/```\s*$/i, "")
+      .trim();
+
+    const result = JSON.parse(cleaned) as { title: string; company: string; jdText: string };
+    if (!result.title && !result.company && !result.jdText) {
+      res.status(400).json({ error: "Could not extract job details from this page. Try pasting the description manually." });
+      return;
+    }
+
+    res.json(result);
+  } catch (err) {
+    console.error("URL extract AI error:", err);
+    res.status(400).json({ error: "AI could not parse job details from this page. Try pasting manually." });
+  }
+});
+
 router.get("/jobs", requireAuth, async (req, res): Promise<void> => {
   const userId = getUserId(req);
   const jobs = await db

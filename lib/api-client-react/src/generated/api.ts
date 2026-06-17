@@ -26,6 +26,8 @@ import type {
   CoverLetter,
   CoverLetterInput,
   DashboardStats,
+  ExtractJobFromUrlInput,
+  ExtractJobFromUrlResult,
   HealthStatus,
   InterviewPrep,
   InterviewPrepAgentInput,
@@ -577,6 +579,77 @@ export const useCreateJob = <TError = ErrorType<UnauthorizedResponse>,
         TContext
       > => {
       return useMutation(getCreateJobMutationOptions(options));
+    }
+
+export const getExtractJobFromUrlUrl = () => {
+
+
+
+
+  return `/api/jobs/extract-url`
+}
+
+/**
+ * @summary Extract job details from a URL using AI
+ */
+export const extractJobFromUrl = async (extractJobFromUrlInput: ExtractJobFromUrlInput, options?: RequestInit): Promise<ExtractJobFromUrlResult> => {
+
+  return customFetch<ExtractJobFromUrlResult>(getExtractJobFromUrlUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      extractJobFromUrlInput,)
+  }
+);}
+
+
+
+
+export const getExtractJobFromUrlMutationOptions = <TError = ErrorType<NotFoundResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof extractJobFromUrl>>, TError,{data: BodyType<ExtractJobFromUrlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof extractJobFromUrl>>, TError,{data: BodyType<ExtractJobFromUrlInput>}, TContext> => {
+
+const mutationKey = ['extractJobFromUrl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof extractJobFromUrl>>, {data: BodyType<ExtractJobFromUrlInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  extractJobFromUrl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExtractJobFromUrlMutationResult = NonNullable<Awaited<ReturnType<typeof extractJobFromUrl>>>
+    export type ExtractJobFromUrlMutationBody = BodyType<ExtractJobFromUrlInput>
+    export type ExtractJobFromUrlMutationError = ErrorType<NotFoundResponse | UnauthorizedResponse>
+
+    /**
+ * @summary Extract job details from a URL using AI
+ */
+export const useExtractJobFromUrl = <TError = ErrorType<NotFoundResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof extractJobFromUrl>>, TError,{data: BodyType<ExtractJobFromUrlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof extractJobFromUrl>>,
+        TError,
+        {data: BodyType<ExtractJobFromUrlInput>},
+        TContext
+      > => {
+      return useMutation(getExtractJobFromUrlMutationOptions(options));
     }
 
 export const getGetJobUrl = (id: number,) => {
