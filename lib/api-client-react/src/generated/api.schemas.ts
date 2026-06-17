@@ -222,6 +222,14 @@ export interface MissingSkillsResult {
   improvements: string[];
 }
 
+export interface DashboardInterviewPrepItem {
+  id: number;
+  jobId: number;
+  jobTitle: string;
+  jobCompany: string;
+  createdAt: string;
+}
+
 export type DashboardStatsByStatus = {
   saved: number;
   applied: number;
@@ -235,6 +243,9 @@ export interface DashboardStats {
   byStatus: DashboardStatsByStatus;
   resumeCount: number;
   jobCount: number;
+  recentResume?: Resume | null;
+  recentJobs: Job[];
+  recentInterviewPreps: DashboardInterviewPrepItem[];
 }
 
 /**

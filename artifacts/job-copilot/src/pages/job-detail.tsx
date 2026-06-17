@@ -6,6 +6,8 @@ import {
   useListTailoredResumes,
   useListCoverLetters,
   useListResumes,
+  useListApplications,
+  useCreateApplication,
   useGetMatchScore,
   useGetMissingSkills,
   useTailorResume,
@@ -14,6 +16,7 @@ import {
   getListTailoredResumesQueryKey,
   getListCoverLettersQueryKey,
   getListResumesQueryKey,
+  getListApplicationsQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -35,6 +38,8 @@ import {
   ChevronDown,
   ChevronUp,
   Zap,
+  Send,
+  Plus,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -119,6 +124,12 @@ export default function JobDetailPage() {
   const { data: job, isLoading } = useGetJob(jobId, {
     query: { enabled: !!jobId, queryKey: getGetJobQueryKey(jobId) },
   });
+
+  const { data: applications } = useListApplications({
+    query: { queryKey: getListApplicationsQueryKey() },
+  });
+  const createApplication = useCreateApplication();
+  const existingApplication = applications?.find((a) => a.jobId === jobId);
 
   // Restore persisted AI results from DB on page load
   useEffect(() => {
@@ -249,13 +260,52 @@ export default function JobDetailPage() {
         <ChevronLeft className="w-4 h-4 mr-1" /> Jobs
       </Button>
 
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{job.title}</h1>
-        <div className="flex items-center gap-2 mt-2 text-muted-foreground">
-          <Building2 className="w-4 h-4" />
-          <span className="text-base">{job.company}</span>
-          <span className="text-xs">&bull; Saved {format(new Date(job.createdAt), "MMM d, yyyy")}</span>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{job.title}</h1>
+          <div className="flex items-center gap-2 mt-2 text-muted-foreground">
+            <Building2 className="w-4 h-4" />
+            <span className="text-base">{job.company}</span>
+            <span className="text-xs">&bull; Saved {format(new Date(job.createdAt), "MMM d, yyyy")}</span>
+          </div>
         </div>
+        {existingApplication ? (
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Badge className="capitalize px-3 py-1.5 text-xs font-medium" variant="outline">
+              <Send className="w-3 h-3 mr-1.5" />
+              {existingApplication.status} in tracker
+            </Badge>
+          </div>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1.5 flex-shrink-0"
+            disabled={createApplication.isPending}
+            onClick={() => {
+              createApplication.mutate(
+                { data: { jobId, status: "saved" } },
+                {
+                  onSuccess: () => {
+                    queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
+                    toast({ title: "Added to tracker", description: "Track this application in the Applications page." });
+                  },
+                  onError: () => {
+                    toast({ title: "Error", description: "Failed to add to tracker.", variant: "destructive" });
+                  },
+                },
+              );
+            }}
+            data-testid="btn-add-to-tracker"
+          >
+            {createApplication.isPending ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Plus className="w-3.5 h-3.5" />
+            )}
+            Add to Tracker
+          </Button>
+        )}
       </div>
 
       {/* Resume Selector */}

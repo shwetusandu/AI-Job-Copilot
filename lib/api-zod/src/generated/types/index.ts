@@ -14,6 +14,7 @@ export * from './applicationUpdate';
 export * from './applicationUpdateStatus';
 export * from './coverLetter';
 export * from './coverLetterInput';
+export * from './dashboardInterviewPrepItem';
 export * from './dashboardStats';
 export * from './dashboardStatsByStatus';
 export * from './errorResponse';

@@ -7,6 +7,7 @@ export * from "./generated/types/applicationUpdateStatus";
 export * from "./generated/types/applicationUpdate";
 export * from "./generated/types/coverLetterInput";
 export * from "./generated/types/coverLetter";
+export * from "./generated/types/dashboardInterviewPrepItem";
 export * from "./generated/types/dashboardStatsByStatus";
 export * from "./generated/types/dashboardStats";
 export * from "./generated/types/extractJobFromUrlInput";

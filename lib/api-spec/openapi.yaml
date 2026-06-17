@@ -1029,9 +1029,25 @@ components:
           items:
             type: string
 
+    DashboardInterviewPrepItem:
+      type: object
+      required: [id, jobId, jobTitle, jobCompany, createdAt]
+      properties:
+        id:
+          type: integer
+        jobId:
+          type: integer
+        jobTitle:
+          type: string
+        jobCompany:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
     DashboardStats:
       type: object
-      required: [totalApplications, byStatus, resumeCount, jobCount]
+      required: [totalApplications, byStatus, resumeCount, jobCount, recentJobs, recentInterviewPreps]
       properties:
         totalApplications:
           type: integer
@@ -1053,3 +1069,15 @@ components:
           type: integer
         jobCount:
           type: integer
+        recentResume:
+          oneOf:
+            - $ref: "#/components/schemas/Resume"
+            - type: "null"
+        recentJobs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Job"
+        recentInterviewPreps:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardInterviewPrepItem"
