@@ -35,7 +35,13 @@ router.get("/applications", requireAuth, async (req, res): Promise<void> => {
       },
     })
     .from(applicationsTable)
-    .leftJoin(jobsTable, eq(applicationsTable.jobId, jobsTable.id))
+    .leftJoin(
+      jobsTable,
+      and(
+        eq(applicationsTable.jobId, jobsTable.id),
+        eq(jobsTable.userId, userId),
+      ),
+    )
     .where(eq(applicationsTable.userId, userId))
     .orderBy(desc(applicationsTable.createdAt));
   res.json(applications);
@@ -46,6 +52,17 @@ router.post("/applications", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreateApplicationBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  // Verify the referenced job belongs to this user
+  const [ownedJob] = await db
+    .select({ id: jobsTable.id })
+    .from(jobsTable)
+    .where(and(eq(jobsTable.id, parsed.data.jobId), eq(jobsTable.userId, userId)));
+
+  if (!ownedJob) {
+    res.status(404).json({ error: "Job not found" });
     return;
   }
 
