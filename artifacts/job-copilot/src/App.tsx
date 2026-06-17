@@ -124,7 +124,7 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
         </SidebarLayout>
       </Show>
       <Show when="signed-out">
-        <Redirect to="/" />
+        <Redirect to="/sign-in" />
       </Show>
     </>
   );

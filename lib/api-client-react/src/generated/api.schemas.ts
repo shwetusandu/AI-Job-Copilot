@@ -13,6 +13,14 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface ResumeInput {
+  /** @minLength 1 */
+  filename: string;
+  /** @minLength 1 */
+  rawText: string;
+  parsedSkills?: string;
+}
+
 export interface Resume {
   id: number;
   userId: string;

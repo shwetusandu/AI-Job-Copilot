@@ -36,6 +36,7 @@ import type {
   ListTailoredResumesParams,
   NotFoundResponse,
   Resume,
+  ResumeInput,
   TailoredResume,
   TailoredResumeInput,
   UnauthorizedResponse
@@ -206,6 +207,77 @@ export function useListResumes<TData = Awaited<ReturnType<typeof listResumes>>, 
 
 
 
+
+export const getCreateResumeUrl = () => {
+
+
+
+
+  return `/api/resumes`
+}
+
+/**
+ * @summary Upload/create a resume
+ */
+export const createResume = async (resumeInput: ResumeInput, options?: RequestInit): Promise<Resume> => {
+
+  return customFetch<Resume>(getCreateResumeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      resumeInput,)
+  }
+);}
+
+
+
+
+export const getCreateResumeMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createResume>>, TError,{data: BodyType<ResumeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createResume>>, TError,{data: BodyType<ResumeInput>}, TContext> => {
+
+const mutationKey = ['createResume'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createResume>>, {data: BodyType<ResumeInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createResume(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateResumeMutationResult = NonNullable<Awaited<ReturnType<typeof createResume>>>
+    export type CreateResumeMutationBody = BodyType<ResumeInput>
+    export type CreateResumeMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary Upload/create a resume
+ */
+export const useCreateResume = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createResume>>, TError,{data: BodyType<ResumeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createResume>>,
+        TError,
+        {data: BodyType<ResumeInput>},
+        TContext
+      > => {
+      return useMutation(getCreateResumeMutationOptions(options));
+    }
 
 export const getGetResumeUrl = (id: number,) => {
 

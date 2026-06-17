@@ -2,8 +2,25 @@ import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
 import { db, resumesTable } from "@workspace/db";
 import { requireAuth, getUserId } from "../middlewares/requireAuth";
+import { CreateResumeBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+router.post("/resumes", requireAuth, async (req, res): Promise<void> => {
+  const userId = getUserId(req);
+  const parsed = CreateResumeBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [resume] = await db
+    .insert(resumesTable)
+    .values({ ...parsed.data, userId })
+    .returning();
+
+  res.status(201).json(resume);
+});
 
 router.get("/resumes", requireAuth, async (req, res): Promise<void> => {
   const userId = getUserId(req);

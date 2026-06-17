@@ -31,6 +31,20 @@ export const ListResumesResponse = zod.array(ListResumesResponseItem)
 
 
 /**
+ * @summary Upload/create a resume
+ */
+
+
+
+
+export const CreateResumeBody = zod.object({
+  "filename": zod.string().min(1),
+  "rawText": zod.string().min(1),
+  "parsedSkills": zod.string().optional()
+})
+
+
+/**
  * @summary Get a resume by ID
  */
 export const GetResumeParams = zod.object({

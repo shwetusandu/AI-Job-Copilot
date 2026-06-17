@@ -27,6 +27,7 @@ export * from './listCoverLettersParams';
 export * from './listTailoredResumesParams';
 export * from './notFoundResponse';
 export * from './resume';
+export * from './resumeInput';
 export * from './tailoredResume';
 export * from './tailoredResumeInput';
 export * from './unauthorizedResponse';

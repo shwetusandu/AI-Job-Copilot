@@ -56,6 +56,25 @@ paths:
                   $ref: "#/components/schemas/Resume"
         "401":
           $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createResume
+      tags: [resumes]
+      summary: Upload/create a resume
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resume"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /resumes/{id}:
     get:
@@ -546,6 +565,19 @@ components:
         - error
 
     # ── Resume ────────────────────────────────────────────────────────────
+    ResumeInput:
+      type: object
+      required: [filename, rawText]
+      properties:
+        filename:
+          type: string
+          minLength: 1
+        rawText:
+          type: string
+          minLength: 1
+        parsedSkills:
+          type: string
+
     Resume:
       type: object
       required: [id, userId, filename, rawText, uploadedAt]
