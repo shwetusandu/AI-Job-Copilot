@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Job Application Copilot API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: resumes
+    description: Resume management
+  - name: jobs
+    description: Job description management
+  - name: applications
+    description: Application tracking
+  - name: tailored-resumes
+    description: AI-tailored resumes
+  - name: cover-letters
+    description: AI-generated cover letters
+  - name: interview-preps
+    description: AI interview preparation
+  - name: dashboard
+    description: Dashboard aggregations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +38,496 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Resumes ──────────────────────────────────────────────────────────────
+  /resumes:
+    get:
+      operationId: listResumes
+      tags: [resumes]
+      summary: List user resumes
+      responses:
+        "200":
+          description: List of resumes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Resume"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /resumes/{id}:
+    get:
+      operationId: getResume
+      tags: [resumes]
+      summary: Get a resume by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Resume
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resume"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteResume
+      tags: [resumes]
+      summary: Delete a resume
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ── Jobs ─────────────────────────────────────────────────────────────────
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: List saved jobs
+      responses:
+        "200":
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createJob
+      tags: [jobs]
+      summary: Save a job description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Get a job by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateJob
+      tags: [jobs]
+      summary: Update a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobUpdate"
+      responses:
+        "200":
+          description: Updated job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteJob
+      tags: [jobs]
+      summary: Delete a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ── Applications ──────────────────────────────────────────────────────────
+  /applications:
+    get:
+      operationId: listApplications
+      tags: [applications]
+      summary: List applications
+      responses:
+        "200":
+          description: List of applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Application"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createApplication
+      tags: [applications]
+      summary: Add a job to tracker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /applications/{id}:
+    get:
+      operationId: getApplication
+      tags: [applications]
+      summary: Get application by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateApplication
+      tags: [applications]
+      summary: Update application status or notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationUpdate"
+      responses:
+        "200":
+          description: Updated application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteApplication
+      tags: [applications]
+      summary: Delete application
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ── Tailored Resumes ──────────────────────────────────────────────────────
+  /tailored-resumes:
+    get:
+      operationId: listTailoredResumes
+      tags: [tailored-resumes]
+      summary: List tailored resumes
+      parameters:
+        - name: jobId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of tailored resumes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TailoredResume"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createTailoredResume
+      tags: [tailored-resumes]
+      summary: Save a tailored resume
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TailoredResumeInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TailoredResume"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /tailored-resumes/{id}:
+    get:
+      operationId: getTailoredResume
+      tags: [tailored-resumes]
+      summary: Get tailored resume by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tailored resume
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TailoredResume"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ── Cover Letters ─────────────────────────────────────────────────────────
+  /cover-letters:
+    get:
+      operationId: listCoverLetters
+      tags: [cover-letters]
+      summary: List cover letters
+      parameters:
+        - name: jobId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of cover letters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CoverLetter"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createCoverLetter
+      tags: [cover-letters]
+      summary: Save a cover letter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoverLetterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverLetter"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /cover-letters/{id}:
+    get:
+      operationId: getCoverLetter
+      tags: [cover-letters]
+      summary: Get cover letter by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cover letter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverLetter"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ── Interview Preps ───────────────────────────────────────────────────────
+  /interview-preps:
+    get:
+      operationId: listInterviewPreps
+      tags: [interview-preps]
+      summary: List interview prep sessions
+      responses:
+        "200":
+          description: List of interview prep sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InterviewPrep"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createInterviewPrep
+      tags: [interview-preps]
+      summary: Save an interview prep session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InterviewPrepInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewPrep"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /interview-preps/{id}:
+    get:
+      operationId: getInterviewPrep
+      tags: [interview-preps]
+      summary: Get interview prep by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Interview prep
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewPrep"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ── Dashboard ─────────────────────────────────────────────────────────────
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard summary statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
 components:
+  responses:
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +537,236 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    # ── Resume ────────────────────────────────────────────────────────────
+    Resume:
+      type: object
+      required: [id, userId, filename, rawText, uploadedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        filename:
+          type: string
+        rawText:
+          type: string
+        parsedSkills:
+          type: ["string", "null"]
+        uploadedAt:
+          type: string
+          format: date-time
+
+    # ── Job ───────────────────────────────────────────────────────────────
+    Job:
+      type: object
+      required: [id, userId, title, company, jdText, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        title:
+          type: string
+        company:
+          type: string
+        jdText:
+          type: string
+        extractedRequirements:
+          type: ["string", "null"]
+        matchScore:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    JobInput:
+      type: object
+      required: [title, company, jdText]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        company:
+          type: string
+          minLength: 1
+        jdText:
+          type: string
+          minLength: 1
+        extractedRequirements:
+          type: string
+
+    JobUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        company:
+          type: string
+        jdText:
+          type: string
+        extractedRequirements:
+          type: string
+        matchScore:
+          type: integer
+
+    # ── Application ───────────────────────────────────────────────────────
+    Application:
+      type: object
+      required: [id, userId, jobId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        jobId:
+          type: integer
+        status:
+          type: string
+          enum: [saved, applied, interview, offer, rejected]
+        notes:
+          type: ["string", "null"]
+        appliedDate:
+          type: ["string", "null"]
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        job:
+          $ref: "#/components/schemas/Job"
+
+    ApplicationInput:
+      type: object
+      required: [jobId]
+      properties:
+        jobId:
+          type: integer
+        status:
+          type: string
+          enum: [saved, applied, interview, offer, rejected]
+        notes:
+          type: string
+        appliedDate:
+          type: string
+
+    ApplicationUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [saved, applied, interview, offer, rejected]
+        notes:
+          type: string
+        appliedDate:
+          type: string
+
+    # ── Tailored Resume ───────────────────────────────────────────────────
+    TailoredResume:
+      type: object
+      required: [id, userId, jobId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        jobId:
+          type: integer
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    TailoredResumeInput:
+      type: object
+      required: [jobId, content]
+      properties:
+        jobId:
+          type: integer
+        content:
+          type: string
+
+    # ── Cover Letter ──────────────────────────────────────────────────────
+    CoverLetter:
+      type: object
+      required: [id, userId, jobId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        jobId:
+          type: integer
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    CoverLetterInput:
+      type: object
+      required: [jobId, content]
+      properties:
+        jobId:
+          type: integer
+        content:
+          type: string
+
+    # ── Interview Prep ────────────────────────────────────────────────────
+    InterviewPrep:
+      type: object
+      required: [id, userId, jobId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        jobId:
+          type: integer
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    InterviewPrepInput:
+      type: object
+      required: [jobId, content]
+      properties:
+        jobId:
+          type: integer
+        content:
+          type: string
+
+    # ── Dashboard ─────────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      required: [totalApplications, byStatus, resumeCount, jobCount]
+      properties:
+        totalApplications:
+          type: integer
+        byStatus:
+          type: object
+          properties:
+            saved:
+              type: integer
+            applied:
+              type: integer
+            interview:
+              type: integer
+            offer:
+              type: integer
+            rejected:
+              type: integer
+          required: [saved, applied, interview, offer, rejected]
+        resumeCount:
+          type: integer
+        jobCount:
+          type: integer
