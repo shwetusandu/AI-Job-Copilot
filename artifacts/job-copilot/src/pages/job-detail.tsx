@@ -40,6 +40,7 @@ import {
   Zap,
   Send,
   Plus,
+  RefreshCw,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -231,6 +232,14 @@ export default function JobDetailPage() {
         },
       },
     );
+  };
+
+  const handleDraftEmail = (coverLetterContent: string) => {
+    const selectedResume = resumes?.find((r) => String(r.id) === selectedResumeId);
+    const resumeLine = selectedResume ? `\n\nPlease find my resume (${selectedResume.filename}) attached.\n` : "\n\nPlease find my resume attached.\n";
+    const subject = encodeURIComponent(`Application for ${job?.title ?? "the role"} at ${job?.company ?? "your company"}`);
+    const body = encodeURIComponent(`Dear Hiring Manager,\n\n${coverLetterContent}${resumeLine}\nBest regards`);
+    window.open(`mailto:?subject=${subject}&body=${body}`, "_blank");
   };
 
   if (isLoading) {
@@ -541,24 +550,41 @@ export default function JobDetailPage() {
       {/* Cover Letter */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-sm flex items-center gap-2">
               <Mail className="w-4 h-4 text-blue-600" /> Cover Letter
               <span className="text-xs font-normal text-muted-foreground">({coverLetters?.length ?? 0} version{coverLetters?.length !== 1 ? "s" : ""})</span>
             </CardTitle>
-            {resumeId && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-1.5 text-xs"
-                disabled={generateCoverLetter.isPending || !selectedResumeId}
-                onClick={handleCoverLetter}
-                data-testid="btn-cover-letter"
-              >
-                {generateCoverLetter.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                {generateCoverLetter.isPending ? "Generating..." : "Generate"}
-              </Button>
-            )}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {/* Generate — only when no cover letters yet */}
+              {selectedResumeId && (!coverLetters || coverLetters.length === 0) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 text-xs"
+                  disabled={generateCoverLetter.isPending}
+                  onClick={handleCoverLetter}
+                  data-testid="btn-cover-letter"
+                >
+                  {generateCoverLetter.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {generateCoverLetter.isPending ? "Generating..." : "Generate"}
+                </Button>
+              )}
+              {/* Regenerate — shown when at least one version exists */}
+              {selectedResumeId && coverLetters && coverLetters.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 text-xs"
+                  disabled={generateCoverLetter.isPending}
+                  onClick={handleCoverLetter}
+                  data-testid="btn-regenerate-cover-letter"
+                >
+                  {generateCoverLetter.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                  {generateCoverLetter.isPending ? "Generating..." : "Regenerate"}
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -570,7 +596,17 @@ export default function JobDetailPage() {
                 <div key={cl.id} className="border rounded-lg overflow-hidden">
                   <div className="flex items-center justify-between px-3 py-2 bg-muted/30">
                     <span className="text-xs text-muted-foreground">{format(new Date(cl.createdAt), "MMM d, yyyy h:mm a")}</span>
-                    <div className="flex gap-2">
+                    <div className="flex gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs gap-1 h-7 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        onClick={() => handleDraftEmail(cl.content)}
+                        data-testid={`btn-draft-email-${cl.id}`}
+                        title="Open a pre-filled email draft in your mail client"
+                      >
+                        <Send className="w-3.5 h-3.5" /> Draft Email
+                      </Button>
                       <CopyButton text={cl.content} />
                       <Button variant="ghost" size="sm" className="text-xs gap-1 h-7" onClick={() => setExpandedCover(expandedCover === cl.id ? null : cl.id)}>
                         {expandedCover === cl.id ? <><ChevronUp className="w-3.5 h-3.5" /> Collapse</> : <><ChevronDown className="w-3.5 h-3.5" /> View</>}
