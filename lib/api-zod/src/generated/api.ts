@@ -493,7 +493,34 @@ export const GetDashboardStatsResponse = zod.object({
   "rejected": zod.number()
 }),
   "resumeCount": zod.number(),
-  "jobCount": zod.number()
+  "jobCount": zod.number(),
+  "recentResume": zod.union([zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "filename": zod.string(),
+  "rawText": zod.string(),
+  "parsedSkills": zod.string().nullish(),
+  "uploadedAt": zod.coerce.date()
+}),zod.null()]).optional(),
+  "recentJobs": zod.array(zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "title": zod.string(),
+  "company": zod.string(),
+  "jdText": zod.string(),
+  "extractedRequirements": zod.string().nullish(),
+  "matchScore": zod.number().nullish(),
+  "matchScoreData": zod.string().nullish(),
+  "missingSkillsData": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})),
+  "recentInterviewPreps": zod.array(zod.object({
+  "id": zod.number(),
+  "jobId": zod.number(),
+  "jobTitle": zod.string(),
+  "jobCompany": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
 })
 
 

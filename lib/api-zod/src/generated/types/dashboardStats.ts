@@ -5,11 +5,17 @@
  * AI Job Application Copilot API
  * OpenAPI spec version: 0.1.0
  */
+import type { DashboardInterviewPrepItem } from './dashboardInterviewPrepItem';
 import type { DashboardStatsByStatus } from './dashboardStatsByStatus';
+import type { Job } from './job';
+import type { Resume } from './resume';
 
 export interface DashboardStats {
   totalApplications: number;
   byStatus: DashboardStatsByStatus;
   resumeCount: number;
   jobCount: number;
+  recentResume?: Resume | null;
+  recentJobs: Job[];
+  recentInterviewPreps: DashboardInterviewPrepItem[];
 }

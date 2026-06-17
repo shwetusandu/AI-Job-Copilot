@@ -9,11 +9,13 @@ import {
   MessageSquare,
   LogOut,
   Menu,
-  X
+  Moon,
+  Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useTheme } from "@/hooks/use-theme";
 
 interface SidebarLayoutProps {
   children: ReactNode;
@@ -24,6 +26,7 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
   const { user } = useUser();
   const { signOut } = useClerk();
   const [open, setOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -62,15 +65,29 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
     </nav>
   );
 
+  const ThemeToggle = () => (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-8 w-8 text-muted-foreground hover:text-foreground"
+      onClick={toggleTheme}
+      data-testid="btn-theme-toggle"
+      aria-label="Toggle dark mode"
+    >
+      {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+    </Button>
+  );
+
   return (
     <div className="flex min-h-[100dvh] w-full bg-background">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 border-r border-border bg-card">
-        <div className="flex h-14 items-center px-4 border-b border-border">
+        <div className="flex h-14 items-center px-4 border-b border-border justify-between">
           <div className="flex items-center gap-2 font-bold text-lg text-foreground tracking-tight">
             <img src={`${basePath}/logo.svg`} alt="Logo" className="w-6 h-6" />
             AI Copilot
           </div>
+          <ThemeToggle />
         </div>
         
         <div className="flex-1 py-4 overflow-y-auto">
@@ -101,42 +118,45 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
           <img src={`${basePath}/logo.svg`} alt="Logo" className="w-6 h-6" />
           AI Copilot
         </div>
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden">
-              <Menu className="w-5 h-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0 flex flex-col">
-            <div className="flex h-14 items-center px-4 border-b border-border justify-between">
-              <div className="flex items-center gap-2 font-bold text-lg">
-                <img src={`${basePath}/logo.svg`} alt="Logo" className="w-6 h-6" />
-                AI Copilot
-              </div>
-            </div>
-            
-            <div className="flex-1 py-4 overflow-y-auto">
-              <NavLinks />
-            </div>
-            
-            <div className="p-4 border-t border-border bg-muted/50">
-              <div className="flex items-center gap-3 mb-4 px-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={user?.imageUrl} />
-                  <AvatarFallback>{user?.firstName?.charAt(0) || "U"}</AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col overflow-hidden">
-                  <span className="text-sm font-medium truncate">{user?.fullName}</span>
-                  <span className="text-xs text-muted-foreground truncate">{user?.primaryEmailAddress?.emailAddress}</span>
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="md:hidden">
+                <Menu className="w-5 h-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 p-0 flex flex-col">
+              <div className="flex h-14 items-center px-4 border-b border-border justify-between">
+                <div className="flex items-center gap-2 font-bold text-lg">
+                  <img src={`${basePath}/logo.svg`} alt="Logo" className="w-6 h-6" />
+                  AI Copilot
                 </div>
               </div>
-              <Button variant="outline" className="w-full justify-start gap-2" onClick={handleSignOut}>
-                <LogOut className="w-4 h-4" />
-                Log out
-              </Button>
-            </div>
-          </SheetContent>
-        </Sheet>
+              
+              <div className="flex-1 py-4 overflow-y-auto">
+                <NavLinks />
+              </div>
+              
+              <div className="p-4 border-t border-border bg-muted/50">
+                <div className="flex items-center gap-3 mb-4 px-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.imageUrl} />
+                    <AvatarFallback>{user?.firstName?.charAt(0) || "U"}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col overflow-hidden">
+                    <span className="text-sm font-medium truncate">{user?.fullName}</span>
+                    <span className="text-xs text-muted-foreground truncate">{user?.primaryEmailAddress?.emailAddress}</span>
+                  </div>
+                </div>
+                <Button variant="outline" className="w-full justify-start gap-2" onClick={handleSignOut}>
+                  <LogOut className="w-4 h-4" />
+                  Log out
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
 
       {/* Main Content */}

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { eq, count } from "drizzle-orm";
-import { db, applicationsTable, resumesTable, jobsTable } from "@workspace/db";
+import { eq, count, desc } from "drizzle-orm";
+import { db, applicationsTable, resumesTable, jobsTable, interviewPrepsTable } from "@workspace/db";
 import { requireAuth, getUserId } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -23,6 +23,34 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
     .from(applicationsTable)
     .where(eq(applicationsTable.userId, userId));
 
+  const [recentResume] = await db
+    .select()
+    .from(resumesTable)
+    .where(eq(resumesTable.userId, userId))
+    .orderBy(desc(resumesTable.uploadedAt))
+    .limit(1);
+
+  const recentJobs = await db
+    .select()
+    .from(jobsTable)
+    .where(eq(jobsTable.userId, userId))
+    .orderBy(desc(jobsTable.createdAt))
+    .limit(5);
+
+  const recentPrepsRaw = await db
+    .select({
+      id: interviewPrepsTable.id,
+      jobId: interviewPrepsTable.jobId,
+      createdAt: interviewPrepsTable.createdAt,
+      jobTitle: jobsTable.title,
+      jobCompany: jobsTable.company,
+    })
+    .from(interviewPrepsTable)
+    .leftJoin(jobsTable, eq(interviewPrepsTable.jobId, jobsTable.id))
+    .where(eq(interviewPrepsTable.userId, userId))
+    .orderBy(desc(interviewPrepsTable.createdAt))
+    .limit(3);
+
   const byStatus = {
     saved: 0,
     applied: 0,
@@ -43,6 +71,15 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
     byStatus,
     resumeCount: resumeCountResult?.count ?? 0,
     jobCount: jobCountResult?.count ?? 0,
+    recentResume: recentResume ?? null,
+    recentJobs,
+    recentInterviewPreps: recentPrepsRaw.map((p) => ({
+      id: p.id,
+      jobId: p.jobId,
+      jobTitle: p.jobTitle ?? `Job #${p.jobId}`,
+      jobCompany: p.jobCompany ?? "",
+      createdAt: p.createdAt,
+    })),
   });
 });
 
