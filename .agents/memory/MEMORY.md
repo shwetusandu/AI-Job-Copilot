@@ -2,3 +2,4 @@
 - [OpenAI config](openai-config.md) — model gpt-5.4, max_completion_tokens 8192, no temperature; import from @workspace/integrations-openai-ai-server
 - [Vite HMR false errors](vite-hmr.md) — "Failed to reload" errors during codegen are transient (files deleted/recreated); wait for final clean HMR update
 - [Interview prep optional resume](interview-prep-resume.md) — /ai/interview-prep accepts optional resumeId; uses InterviewPrepAgentInput schema not MatchScoreInput
+- [Form auto-fill timing](form-autofill-timing.md) — useEffect-based form auto-fill races with fast test agents; use synchronous onValueChange instead
