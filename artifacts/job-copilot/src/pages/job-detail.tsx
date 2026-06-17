@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -119,6 +119,24 @@ export default function JobDetailPage() {
   const { data: job, isLoading } = useGetJob(jobId, {
     query: { enabled: !!jobId, queryKey: getGetJobQueryKey(jobId) },
   });
+
+  // Restore persisted AI results from DB on page load
+  useEffect(() => {
+    if (!job) return;
+    if (job.matchScoreData && matchResult === null) {
+      try {
+        const parsed = JSON.parse(job.matchScoreData) as typeof matchResult;
+        setMatchResult(parsed);
+      } catch { /* ignore malformed */ }
+    }
+    if (job.missingSkillsData && missingSkillsResult === null) {
+      try {
+        const parsed = JSON.parse(job.missingSkillsData) as typeof missingSkillsResult;
+        setMissingSkillsResult(parsed);
+      } catch { /* ignore malformed */ }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job]);
   const { data: tailoredResumes, isLoading: loadingTailored } = useListTailoredResumes(
     { jobId },
     { query: { enabled: !!jobId, queryKey: getListTailoredResumesQueryKey({ jobId }) } },

@@ -22,33 +22,87 @@ import {
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 
+interface ParsedResume {
+  skills?: string[];
+  experience?: { company: string; role: string; duration: string; highlights?: string[] }[];
+  education?: { institution: string; degree: string; year: string }[];
+  certifications?: string[];
+  summary?: string;
+}
+
 function ParsedSkillsView({ parsedSkills }: { parsedSkills: string | null }) {
   if (!parsedSkills) {
     return (
-      <div className="flex items-center justify-center h-full italic opacity-70 text-xs text-muted-foreground">
+      <div className="flex items-center justify-center h-full italic opacity-70 text-xs text-muted-foreground py-3">
         Processing...
       </div>
     );
   }
   try {
-    const parsed = JSON.parse(parsedSkills);
-    const skills: string[] = parsed.skills ?? [];
+    const parsed = JSON.parse(parsedSkills) as ParsedResume;
+    const skills = parsed.skills ?? [];
+    const experience = parsed.experience ?? [];
+    const education = parsed.education ?? [];
+    const certs = parsed.certifications ?? [];
     return (
-      <div className="space-y-2">
+      <div className="space-y-2 text-xs">
+        {parsed.summary && (
+          <p className="text-muted-foreground line-clamp-2 italic">{parsed.summary}</p>
+        )}
         {skills.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {skills.slice(0, 8).map((s, i) => (
-              <span key={i} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
-                {s}
-              </span>
-            ))}
-            {skills.length > 8 && (
-              <span className="text-xs text-muted-foreground">+{skills.length - 8} more</span>
-            )}
+          <div>
+            <p className="font-semibold text-foreground mb-1">Skills</p>
+            <div className="flex flex-wrap gap-1">
+              {skills.slice(0, 8).map((s, i) => (
+                <span key={i} className="px-2 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                  {s}
+                </span>
+              ))}
+              {skills.length > 8 && (
+                <span className="text-muted-foreground self-center">+{skills.length - 8} more</span>
+              )}
+            </div>
           </div>
         )}
-        {parsed.summary && (
-          <p className="text-xs text-muted-foreground line-clamp-2">{parsed.summary}</p>
+        {experience.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground mb-1">Experience</p>
+            <ul className="space-y-0.5">
+              {experience.slice(0, 3).map((exp, i) => (
+                <li key={i} className="text-muted-foreground">
+                  <span className="font-medium text-foreground">{exp.role}</span>
+                  {exp.company && <> @ {exp.company}</>}
+                  {exp.duration && <span className="text-muted-foreground/70"> · {exp.duration}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {education.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground mb-1">Education</p>
+            <ul className="space-y-0.5">
+              {education.map((edu, i) => (
+                <li key={i} className="text-muted-foreground">
+                  <span className="font-medium text-foreground">{edu.degree}</span>
+                  {edu.institution && <> · {edu.institution}</>}
+                  {edu.year && <span className="text-muted-foreground/70"> ({edu.year})</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {certs.length > 0 && (
+          <div>
+            <p className="font-semibold text-foreground mb-1">Certifications</p>
+            <div className="flex flex-wrap gap-1">
+              {certs.map((c, i) => (
+                <span key={i} className="px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-medium">
+                  {c}
+                </span>
+              ))}
+            </div>
+          </div>
         )}
       </div>
     );

@@ -775,6 +775,10 @@ components:
           type: ["string", "null"]
         matchScore:
           type: ["integer", "null"]
+        matchScoreData:
+          type: ["string", "null"]
+        missingSkillsData:
+          type: ["string", "null"]
         createdAt:
           type: string
           format: date-time

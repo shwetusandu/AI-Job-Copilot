@@ -80,6 +80,8 @@ export const ListJobsResponseItem = zod.object({
   "jdText": zod.string(),
   "extractedRequirements": zod.string().nullish(),
   "matchScore": zod.number().nullish(),
+  "matchScoreData": zod.string().nullish(),
+  "missingSkillsData": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 export const ListJobsResponse = zod.array(ListJobsResponseItem)
@@ -130,6 +132,8 @@ export const GetJobResponse = zod.object({
   "jdText": zod.string(),
   "extractedRequirements": zod.string().nullish(),
   "matchScore": zod.number().nullish(),
+  "matchScoreData": zod.string().nullish(),
+  "missingSkillsData": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -157,6 +161,8 @@ export const UpdateJobResponse = zod.object({
   "jdText": zod.string(),
   "extractedRequirements": zod.string().nullish(),
   "matchScore": zod.number().nullish(),
+  "matchScoreData": zod.string().nullish(),
+  "missingSkillsData": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -188,6 +194,8 @@ export const ListApplicationsResponseItem = zod.object({
   "jdText": zod.string(),
   "extractedRequirements": zod.string().nullish(),
   "matchScore": zod.number().nullish(),
+  "matchScoreData": zod.string().nullish(),
+  "missingSkillsData": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }).optional()
 })
@@ -228,6 +236,8 @@ export const GetApplicationResponse = zod.object({
   "jdText": zod.string(),
   "extractedRequirements": zod.string().nullish(),
   "matchScore": zod.number().nullish(),
+  "matchScoreData": zod.string().nullish(),
+  "missingSkillsData": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }).optional()
 })
@@ -262,6 +272,8 @@ export const UpdateApplicationResponse = zod.object({
   "jdText": zod.string(),
   "extractedRequirements": zod.string().nullish(),
   "matchScore": zod.number().nullish(),
+  "matchScoreData": zod.string().nullish(),
+  "missingSkillsData": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }).optional()
 })
