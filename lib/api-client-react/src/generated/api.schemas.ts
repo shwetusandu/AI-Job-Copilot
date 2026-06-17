@@ -160,6 +160,16 @@ export interface InterviewPrepInput {
   content: string;
 }
 
+export interface ExtractJobFromUrlInput {
+  url: string;
+}
+
+export interface ExtractJobFromUrlResult {
+  title: string;
+  company: string;
+  jdText: string;
+}
+
 export interface InterviewPrepAgentInput {
   jobId: number;
   resumeId?: number;

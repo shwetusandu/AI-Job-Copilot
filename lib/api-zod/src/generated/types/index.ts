@@ -17,6 +17,8 @@ export * from './coverLetterInput';
 export * from './dashboardStats';
 export * from './dashboardStatsByStatus';
 export * from './errorResponse';
+export * from './extractJobFromUrlInput';
+export * from './extractJobFromUrlResult';
 export * from './healthStatus';
 export * from './interviewPrep';
 export * from './interviewPrepAgentInput';

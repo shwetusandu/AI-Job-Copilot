@@ -155,6 +155,29 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /jobs/extract-url:
+    post:
+      operationId: extractJobFromUrl
+      tags: [jobs]
+      summary: Extract job details from a URL using AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExtractJobFromUrlInput"
+      responses:
+        "200":
+          description: Extracted job fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractJobFromUrlResult"
+        "400":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /jobs/{id}:
     get:
       operationId: getJob
@@ -912,6 +935,24 @@ components:
         jobId:
           type: integer
         content:
+          type: string
+
+    ExtractJobFromUrlInput:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+
+    ExtractJobFromUrlResult:
+      type: object
+      required: [title, company, jdText]
+      properties:
+        title:
+          type: string
+        company:
+          type: string
+        jdText:
           type: string
 
     InterviewPrepAgentInput:
