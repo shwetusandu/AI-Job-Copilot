@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { db, applicationsTable, jobsTable } from "@workspace/db";
 import { requireAuth, getUserId } from "../middlewares/requireAuth";
 import {
@@ -109,9 +109,14 @@ router.patch("/applications/:id", requireAuth, async (req, res): Promise<void> =
     return;
   }
 
+  const updateData: Partial<typeof applicationsTable.$inferInsert> = {};
+  if (parsed.data.status !== undefined) updateData.status = parsed.data.status;
+  if (parsed.data.notes !== undefined) updateData.notes = parsed.data.notes || null;
+  if (parsed.data.appliedDate !== undefined) updateData.appliedDate = parsed.data.appliedDate || null;
+
   const [application] = await db
     .update(applicationsTable)
-    .set(parsed.data)
+    .set(updateData)
     .where(and(eq(applicationsTable.id, params.data.id), eq(applicationsTable.userId, userId)))
     .returning();
 

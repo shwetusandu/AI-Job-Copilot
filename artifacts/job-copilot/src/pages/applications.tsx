@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListApplications,
@@ -12,14 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Send, Plus, Trash2, Building2, StickyNote, Pencil, Check, X } from "lucide-react";
+import { Send, Plus, Trash2, Building2, StickyNote, ChevronRight, X, Target, AlertCircle, FileText, Mail, Briefcase, ListOrdered, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
@@ -49,60 +51,260 @@ const addApplicationSchema = z.object({
   notes: z.string().optional(),
   appliedDate: z.string().optional(),
 });
-
 type AddApplicationValues = z.infer<typeof addApplicationSchema>;
 
-function InlineNotesEditor({
-  appId,
-  currentNotes,
-  onSave,
-}: {
-  appId: number;
-  currentNotes: string | null | undefined;
-  onSave: (id: number, notes: string) => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(currentNotes ?? "");
+const editApplicationSchema = z.object({
+  status: z.enum(["saved", "applied", "interview", "offer", "rejected"]),
+  appliedDate: z.string().optional(),
+  notes: z.string().optional(),
+});
+type EditApplicationValues = z.infer<typeof editApplicationSchema>;
 
-  const handleSave = () => {
-    onSave(appId, value);
-    setEditing(false);
+type ApplicationRow = {
+  id: number;
+  jobId: number;
+  status: string;
+  notes?: string | null;
+  appliedDate?: string | null;
+  job?: { title?: string; company?: string } | null;
+};
+
+function EditPanel({
+  app,
+  onClose,
+}: {
+  app: ApplicationRow;
+  onClose: () => void;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const updateApplication = useUpdateApplication();
+  const deleteApplication = useDeleteApplication();
+
+  const form = useForm<EditApplicationValues>({
+    resolver: zodResolver(editApplicationSchema),
+    defaultValues: {
+      status: app.status as EditApplicationValues["status"],
+      appliedDate: app.appliedDate ?? "",
+      notes: app.notes ?? "",
+    },
+  });
+
+  const onSubmit = (values: EditApplicationValues) => {
+    const payload = {
+      status: values.status,
+      appliedDate: values.appliedDate ?? "",
+      notes: values.notes ?? "",
+    };
+    updateApplication.mutate(
+      { id: app.id, data: payload },
+      {
+        onMutate: async () => {
+          await queryClient.cancelQueries({ queryKey: getListApplicationsQueryKey() });
+          const previous = queryClient.getQueryData(getListApplicationsQueryKey());
+          queryClient.setQueryData(getListApplicationsQueryKey(), (old: ApplicationRow[] | undefined) =>
+            old ? old.map((a) => (a.id === app.id ? { ...a, ...payload } : a)) : old,
+          );
+          return { previous };
+        },
+        onSuccess: (updatedApp) => {
+          queryClient.setQueryData(getListApplicationsQueryKey(), (old: ApplicationRow[] | undefined) =>
+            old ? old.map((a) => (a.id === app.id ? { ...a, ...updatedApp } : a)) : old,
+          );
+          onClose();
+          toast({ title: "Saved", description: "Application updated." });
+        },
+        onError: (_err, _vars, context) => {
+          if (context?.previous) {
+            queryClient.setQueryData(getListApplicationsQueryKey(), context.previous);
+          }
+          toast({ title: "Error", description: "Failed to save changes.", variant: "destructive" });
+        },
+        onSettled: () => {
+          queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
+        },
+      },
+    );
   };
 
-  if (editing) {
-    return (
-      <div className="flex items-center gap-1 mt-1">
-        <Input
-          className="h-6 text-xs py-0 px-1.5 flex-1"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          autoFocus
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleSave();
-            if (e.key === "Escape") setEditing(false);
-          }}
-        />
-        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={handleSave}>
-          <Check className="w-3 h-3 text-emerald-600" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => setEditing(false)}>
-          <X className="w-3 h-3 text-muted-foreground" />
-        </Button>
-      </div>
-    );
-  }
+  const handleDelete = () => {
+    if (confirm("Remove this application from your tracker?")) {
+      deleteApplication.mutate(
+        { id: app.id },
+        {
+          onMutate: async () => {
+            await queryClient.cancelQueries({ queryKey: getListApplicationsQueryKey() });
+            const previous = queryClient.getQueryData(getListApplicationsQueryKey());
+            queryClient.setQueryData(getListApplicationsQueryKey(), (old: ApplicationRow[] | undefined) =>
+              old ? old.filter((a) => a.id !== app.id) : old,
+            );
+            return { previous };
+          },
+          onSuccess: () => {
+            onClose();
+            toast({ title: "Removed", description: "Application removed from tracker." });
+          },
+          onError: (_err, _vars, context) => {
+            if (context?.previous) {
+              queryClient.setQueryData(getListApplicationsQueryKey(), context.previous);
+            }
+            toast({ title: "Error", description: "Failed to remove application.", variant: "destructive" });
+          },
+          onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
+          },
+        },
+      );
+    }
+  };
 
   return (
-    <div
-      className="flex items-center gap-1 mt-1 cursor-pointer group/notes"
-      onClick={() => { setValue(currentNotes ?? ""); setEditing(true); }}
-    >
-      {currentNotes ? (
-        <p className="text-xs text-muted-foreground line-clamp-1 italic group-hover/notes:text-foreground transition-colors">{currentNotes}</p>
-      ) : (
-        <p className="text-xs text-muted-foreground/50 italic group-hover/notes:text-muted-foreground transition-colors">Add notes...</p>
-      )}
-      <Pencil className="w-2.5 h-2.5 text-muted-foreground/40 group-hover/notes:text-muted-foreground transition-colors flex-shrink-0" />
+    <div className="flex flex-col h-full">
+      <SheetHeader className="pb-4">
+        <SheetTitle className="pr-6 leading-snug">
+          {app.job?.title ?? `Job #${app.jobId}`}
+        </SheetTitle>
+        {app.job?.company && (
+          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <Building2 className="w-3.5 h-3.5" />
+            {app.job.company}
+          </p>
+        )}
+      </SheetHeader>
+
+      <Separator className="mb-5" />
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5 flex-1">
+          <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Status</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger data-testid="edit-select-status">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        <Badge className={`text-xs font-medium ${STATUS_COLORS[value]} border`}>
+                          {label}
+                        </Badge>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="appliedDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Applied Date</FormLabel>
+                <div className="flex items-center gap-2">
+                  <FormControl>
+                    <Input type="date" {...field} data-testid="edit-applied-date" />
+                  </FormControl>
+                  {field.value && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-foreground flex-shrink-0"
+                      onClick={() => field.onChange("")}
+                      data-testid="edit-clear-date"
+                      title="Clear date"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem className="flex-1">
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Interview prep notes, contact names, follow-up reminders..."
+                    className="resize-none min-h-[140px]"
+                    rows={6}
+                    data-testid="edit-notes"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="flex items-center justify-between pt-2 mt-auto">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-2"
+              onClick={handleDelete}
+              disabled={deleteApplication.isPending}
+              data-testid="edit-btn-delete"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={updateApplication.isPending} data-testid="edit-btn-save">
+                {updateApplication.isPending ? "Saving..." : "Save changes"}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </Form>
+
+      <Separator className="my-5" />
+
+      {/* Job Analysis Navigation */}
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 px-1">
+          Job Analysis
+        </p>
+        <div className="space-y-0.5">
+          {[
+            { label: "Resume Match Score", icon: Target, anchor: "match-score" },
+            { label: "Gap Analysis", icon: AlertCircle, anchor: "gap-analysis" },
+            { label: "Extracted Requirements", icon: ListOrdered, anchor: "extracted-requirements" },
+            { label: "Tailored Resume", icon: FileText, anchor: "tailored-resume" },
+            { label: "Cover Letter", icon: Mail, anchor: "cover-letter" },
+            { label: "Full Job Description", icon: Briefcase, anchor: "full-jd" },
+          ].map(({ label, icon: Icon, anchor }) => (
+            <Link key={anchor} href={`/jobs/${app.jobId}#${anchor}`} onClick={onClose}>
+              <div className="flex items-center justify-between px-2 py-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer group">
+                <div className="flex items-center gap-2">
+                  <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                  {label}
+                </div>
+                <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-60 transition-opacity" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -110,18 +312,17 @@ function InlineNotesEditor({
 export default function ApplicationsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [editApp, setEditApp] = useState<ApplicationRow | null>(null);
 
   const { data: applications, isLoading } = useListApplications({
     query: { queryKey: getListApplicationsQueryKey() },
   });
   const { data: jobs } = useListJobs();
   const createApplication = useCreateApplication();
-  const updateApplication = useUpdateApplication();
-  const deleteApplication = useDeleteApplication();
 
-  const form = useForm<AddApplicationValues>({
+  const addForm = useForm<AddApplicationValues>({
     resolver: zodResolver(addApplicationSchema),
     defaultValues: { jobId: "", status: "saved", notes: "", appliedDate: "" },
   });
@@ -139,8 +340,8 @@ export default function ApplicationsPage() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
-          setOpen(false);
-          form.reset();
+          setAddOpen(false);
+          addForm.reset();
           toast({ title: "Application tracked", description: "Added to your tracker." });
         },
         onError: () => {
@@ -150,50 +351,6 @@ export default function ApplicationsPage() {
     );
   };
 
-  const handleStatusChange = (id: number, status: string) => {
-    updateApplication.mutate(
-      { id, data: { status: status as "saved" | "applied" | "interview" | "offer" | "rejected" } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
-        },
-        onError: () => {
-          toast({ title: "Error", description: "Failed to update status.", variant: "destructive" });
-        },
-      },
-    );
-  };
-
-  const handleNotesUpdate = (id: number, notes: string) => {
-    updateApplication.mutate(
-      { id, data: { notes } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
-        },
-        onError: () => {
-          toast({ title: "Error", description: "Failed to save notes.", variant: "destructive" });
-        },
-      },
-    );
-  };
-
-  const handleDelete = (id: number) => {
-    if (confirm("Remove this application from your tracker?")) {
-      deleteApplication.mutate(
-        { id },
-        {
-          onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: getListApplicationsQueryKey() });
-            toast({ title: "Removed", description: "Application removed from tracker." });
-          },
-          onError: () => {
-            toast({ title: "Error", description: "Failed to remove application.", variant: "destructive" });
-          },
-        },
-      );
-    }
-  };
 
   const filtered = statusFilter === "all"
     ? (applications ?? [])
@@ -211,7 +368,7 @@ export default function ApplicationsPage() {
           <h1 className="text-3xl font-bold tracking-tight">Applications</h1>
           <p className="text-muted-foreground mt-1">Track every application in one place.</p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={addOpen} onOpenChange={setAddOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2" data-testid="btn-add-application">
               <Plus className="w-4 h-4" />
@@ -222,10 +379,10 @@ export default function ApplicationsPage() {
             <DialogHeader>
               <DialogTitle>Track an Application</DialogTitle>
             </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <Form {...addForm}>
+              <form onSubmit={addForm.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
-                  control={form.control}
+                  control={addForm.control}
                   name="jobId"
                   render={({ field }) => (
                     <FormItem>
@@ -258,12 +415,20 @@ export default function ApplicationsPage() {
                   )}
                 />
                 <FormField
-                  control={form.control}
+                  control={addForm.control}
                   name="status"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Status</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          if (value === "applied" && !addForm.getValues("appliedDate")) {
+                            addForm.setValue("appliedDate", format(new Date(), "yyyy-MM-dd"));
+                          }
+                        }}
+                        value={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger data-testid="select-status">
                             <SelectValue />
@@ -280,20 +445,20 @@ export default function ApplicationsPage() {
                   )}
                 />
                 <FormField
-                  control={form.control}
+                  control={addForm.control}
                   name="appliedDate"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Applied Date (optional)</FormLabel>
                       <FormControl>
-                        <Input type="date" {...field} />
+                        <Input type="date" {...field} data-testid="applied-date" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
-                  control={form.control}
+                  control={addForm.control}
                   name="notes"
                   render={({ field }) => (
                     <FormItem>
@@ -312,7 +477,7 @@ export default function ApplicationsPage() {
                   )}
                 />
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                  <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>
                     Cancel
                   </Button>
                   <Button type="submit" disabled={createApplication.isPending} data-testid="btn-submit-application">
@@ -360,7 +525,7 @@ export default function ApplicationsPage() {
           <p className="text-sm text-muted-foreground mt-2 max-w-sm">
             Add jobs you have applied to and track their status as they progress.
           </p>
-          <Button className="mt-6 gap-2" onClick={() => setOpen(true)}>
+          <Button className="mt-6 gap-2" onClick={() => setAddOpen(true)}>
             <Plus className="w-4 h-4" /> Add Application
           </Button>
         </div>
@@ -379,21 +544,25 @@ export default function ApplicationsPage() {
                   <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Job</th>
                   <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Applied</th>
                   <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Status</th>
-                  <th className="w-10 px-4 py-3"></th>
+                  <th className="w-8 px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filtered.map((app) => (
                   <tr
                     key={app.id}
-                    className="bg-card hover:bg-muted/30 transition-colors"
+                    className="bg-card hover:bg-muted/30 transition-colors cursor-pointer group"
+                    onClick={() => setEditApp(app)}
                     data-testid={`row-application-${app.id}`}
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="min-w-0">
-                          <Link href={`/jobs/${app.jobId}`}>
-                            <div className="font-medium text-sm truncate hover:text-primary transition-colors cursor-pointer">
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/jobs/${app.jobId}`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="font-medium text-sm truncate hover:text-primary transition-colors">
                               {app.job?.title ?? `Job #${app.jobId}`}
                             </div>
                           </Link>
@@ -401,11 +570,11 @@ export default function ApplicationsPage() {
                             <Building2 className="w-3 h-3 flex-shrink-0" />
                             <span className="truncate">{app.job?.company ?? "—"}</span>
                           </div>
-                          <InlineNotesEditor
-                            appId={app.id}
-                            currentNotes={app.notes}
-                            onSave={handleNotesUpdate}
-                          />
+                          {app.notes && (
+                            <p className="text-xs text-muted-foreground mt-1 line-clamp-1 italic">
+                              {app.notes}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -415,37 +584,12 @@ export default function ApplicationsPage() {
                         : <span className="text-muted-foreground/50">—</span>}
                     </td>
                     <td className="px-4 py-3">
-                      <Select
-                        value={app.status}
-                        onValueChange={(val) => handleStatusChange(app.id, val)}
-                      >
-                        <SelectTrigger
-                          className={`w-32 h-7 text-xs border font-medium rounded-full px-3 ${STATUS_COLORS[app.status]}`}
-                          data-testid={`select-status-${app.id}`}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                            <SelectItem key={value} value={value} className="text-sm">
-                              <Badge className={`text-xs font-medium ${STATUS_COLORS[value]} border`}>
-                                {label}
-                              </Badge>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Badge className={`text-xs font-medium ${STATUS_COLORS[app.status]} border`}>
+                        {STATUS_LABELS[app.status]}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        onClick={() => handleDelete(app.id)}
-                        data-testid={`btn-delete-application-${app.id}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors" />
                     </td>
                   </tr>
                 ))}
@@ -454,6 +598,18 @@ export default function ApplicationsPage() {
           </div>
         </div>
       )}
+
+      <Sheet open={!!editApp} onOpenChange={(open) => { if (!open) setEditApp(null); }}>
+        <SheetContent className="w-full sm:max-w-md flex flex-col">
+          {editApp && (
+            <EditPanel
+              key={editApp.id}
+              app={editApp}
+              onClose={() => setEditApp(null)}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

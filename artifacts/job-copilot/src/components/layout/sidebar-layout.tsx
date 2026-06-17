@@ -80,8 +80,8 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
 
   return (
     <div className="flex min-h-[100dvh] w-full bg-background">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 border-r border-border bg-card">
+      {/* Desktop Sidebar — locked, always visible */}
+      <aside className="hidden md:flex flex-col w-64 flex-shrink-0 border-r border-border bg-card">
         <div className="flex h-14 items-center px-4 border-b border-border justify-between">
           <div className="flex items-center gap-2 font-bold text-lg text-foreground tracking-tight">
             <img src={`${basePath}/logo.svg`} alt="Logo" className="w-6 h-6" />
