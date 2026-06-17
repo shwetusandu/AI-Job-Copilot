@@ -21,7 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Send, Plus, Trash2, Building2, StickyNote, ChevronRight, X } from "lucide-react";
+import { Send, Plus, Trash2, Building2, StickyNote, ChevronRight, X, Target, AlertCircle, FileText, Mail, Briefcase, ListOrdered, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
@@ -276,6 +276,35 @@ function EditPanel({
           </div>
         </form>
       </Form>
+
+      <Separator className="my-5" />
+
+      {/* Job Analysis Navigation */}
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 px-1">
+          Job Analysis
+        </p>
+        <div className="space-y-0.5">
+          {[
+            { label: "Resume Match Score", icon: Target, anchor: "match-score" },
+            { label: "Gap Analysis", icon: AlertCircle, anchor: "gap-analysis" },
+            { label: "Extracted Requirements", icon: ListOrdered, anchor: "extracted-requirements" },
+            { label: "Tailored Resume", icon: FileText, anchor: "tailored-resume" },
+            { label: "Cover Letter", icon: Mail, anchor: "cover-letter" },
+            { label: "Full Job Description", icon: Briefcase, anchor: "full-jd" },
+          ].map(({ label, icon: Icon, anchor }) => (
+            <Link key={anchor} href={`/jobs/${app.jobId}#${anchor}`} onClick={onClose}>
+              <div className="flex items-center justify-between px-2 py-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer group">
+                <div className="flex items-center gap-2">
+                  <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                  {label}
+                </div>
+                <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-60 transition-opacity" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
