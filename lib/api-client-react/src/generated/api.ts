@@ -28,18 +28,23 @@ import type {
   DashboardStats,
   HealthStatus,
   InterviewPrep,
+  InterviewPrepAgentInput,
   InterviewPrepInput,
   Job,
   JobInput,
   JobUpdate,
   ListCoverLettersParams,
   ListTailoredResumesParams,
+  MatchScoreInput,
+  MatchScoreResult,
+  MissingSkillsResult,
   NotFoundResponse,
   Resume,
   ResumeInput,
   TailoredResume,
   TailoredResumeInput,
-  UnauthorizedResponse
+  UnauthorizedResponse,
+  UploadResumeFileBody
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1848,6 +1853,434 @@ export function useGetInterviewPrep<TData = Awaited<ReturnType<typeof getIntervi
 
 
 
+
+export const getUploadResumeFileUrl = () => {
+
+
+
+
+  return `/api/resumes/upload`
+}
+
+/**
+ * @summary Upload and parse a resume file (PDF or DOCX)
+ */
+export const uploadResumeFile = async (uploadResumeFileBody: UploadResumeFileBody, options?: RequestInit): Promise<Resume> => {
+    const formData = new FormData();
+formData.append(`file`, uploadResumeFileBody.file);
+
+  return customFetch<Resume>(getUploadResumeFileUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body:
+      formData,
+  }
+);}
+
+
+
+
+export const getUploadResumeFileMutationOptions = <TError = ErrorType<NotFoundResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadResumeFile>>, TError,{data: BodyType<UploadResumeFileBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadResumeFile>>, TError,{data: BodyType<UploadResumeFileBody>}, TContext> => {
+
+const mutationKey = ['uploadResumeFile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadResumeFile>>, {data: BodyType<UploadResumeFileBody>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadResumeFile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadResumeFileMutationResult = NonNullable<Awaited<ReturnType<typeof uploadResumeFile>>>
+    export type UploadResumeFileMutationBody = BodyType<UploadResumeFileBody>
+    export type UploadResumeFileMutationError = ErrorType<NotFoundResponse | UnauthorizedResponse>
+
+    /**
+ * @summary Upload and parse a resume file (PDF or DOCX)
+ */
+export const useUploadResumeFile = <TError = ErrorType<NotFoundResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadResumeFile>>, TError,{data: BodyType<UploadResumeFileBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadResumeFile>>,
+        TError,
+        {data: BodyType<UploadResumeFileBody>},
+        TContext
+      > => {
+      return useMutation(getUploadResumeFileMutationOptions(options));
+    }
+
+export const getGetMatchScoreUrl = () => {
+
+
+
+
+  return `/api/ai/match-score`
+}
+
+/**
+ * @summary AI match score between resume and job
+ */
+export const getMatchScore = async (matchScoreInput: MatchScoreInput, options?: RequestInit): Promise<MatchScoreResult> => {
+
+  return customFetch<MatchScoreResult>(getGetMatchScoreUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      matchScoreInput,)
+  }
+);}
+
+
+
+
+export const getGetMatchScoreMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getMatchScore>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getMatchScore>>, TError,{data: BodyType<MatchScoreInput>}, TContext> => {
+
+const mutationKey = ['getMatchScore'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getMatchScore>>, {data: BodyType<MatchScoreInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  getMatchScore(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetMatchScoreMutationResult = NonNullable<Awaited<ReturnType<typeof getMatchScore>>>
+    export type GetMatchScoreMutationBody = BodyType<MatchScoreInput>
+    export type GetMatchScoreMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary AI match score between resume and job
+ */
+export const useGetMatchScore = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getMatchScore>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof getMatchScore>>,
+        TError,
+        {data: BodyType<MatchScoreInput>},
+        TContext
+      > => {
+      return useMutation(getGetMatchScoreMutationOptions(options));
+    }
+
+export const getGetMissingSkillsUrl = () => {
+
+
+
+
+  return `/api/ai/missing-skills`
+}
+
+/**
+ * @summary AI analysis of missing skills
+ */
+export const getMissingSkills = async (matchScoreInput: MatchScoreInput, options?: RequestInit): Promise<MissingSkillsResult> => {
+
+  return customFetch<MissingSkillsResult>(getGetMissingSkillsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      matchScoreInput,)
+  }
+);}
+
+
+
+
+export const getGetMissingSkillsMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getMissingSkills>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getMissingSkills>>, TError,{data: BodyType<MatchScoreInput>}, TContext> => {
+
+const mutationKey = ['getMissingSkills'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getMissingSkills>>, {data: BodyType<MatchScoreInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  getMissingSkills(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetMissingSkillsMutationResult = NonNullable<Awaited<ReturnType<typeof getMissingSkills>>>
+    export type GetMissingSkillsMutationBody = BodyType<MatchScoreInput>
+    export type GetMissingSkillsMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary AI analysis of missing skills
+ */
+export const useGetMissingSkills = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getMissingSkills>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof getMissingSkills>>,
+        TError,
+        {data: BodyType<MatchScoreInput>},
+        TContext
+      > => {
+      return useMutation(getGetMissingSkillsMutationOptions(options));
+    }
+
+export const getTailorResumeUrl = () => {
+
+
+
+
+  return `/api/ai/tailor-resume`
+}
+
+/**
+ * @summary AI resume tailoring for a specific job
+ */
+export const tailorResume = async (matchScoreInput: MatchScoreInput, options?: RequestInit): Promise<TailoredResume> => {
+
+  return customFetch<TailoredResume>(getTailorResumeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      matchScoreInput,)
+  }
+);}
+
+
+
+
+export const getTailorResumeMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tailorResume>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tailorResume>>, TError,{data: BodyType<MatchScoreInput>}, TContext> => {
+
+const mutationKey = ['tailorResume'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tailorResume>>, {data: BodyType<MatchScoreInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  tailorResume(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TailorResumeMutationResult = NonNullable<Awaited<ReturnType<typeof tailorResume>>>
+    export type TailorResumeMutationBody = BodyType<MatchScoreInput>
+    export type TailorResumeMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary AI resume tailoring for a specific job
+ */
+export const useTailorResume = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tailorResume>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof tailorResume>>,
+        TError,
+        {data: BodyType<MatchScoreInput>},
+        TContext
+      > => {
+      return useMutation(getTailorResumeMutationOptions(options));
+    }
+
+export const getGenerateCoverLetterUrl = () => {
+
+
+
+
+  return `/api/ai/cover-letter`
+}
+
+/**
+ * @summary AI cover letter generation
+ */
+export const generateCoverLetter = async (matchScoreInput: MatchScoreInput, options?: RequestInit): Promise<CoverLetter> => {
+
+  return customFetch<CoverLetter>(getGenerateCoverLetterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      matchScoreInput,)
+  }
+);}
+
+
+
+
+export const getGenerateCoverLetterMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateCoverLetter>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateCoverLetter>>, TError,{data: BodyType<MatchScoreInput>}, TContext> => {
+
+const mutationKey = ['generateCoverLetter'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateCoverLetter>>, {data: BodyType<MatchScoreInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateCoverLetter(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateCoverLetterMutationResult = NonNullable<Awaited<ReturnType<typeof generateCoverLetter>>>
+    export type GenerateCoverLetterMutationBody = BodyType<MatchScoreInput>
+    export type GenerateCoverLetterMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary AI cover letter generation
+ */
+export const useGenerateCoverLetter = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateCoverLetter>>, TError,{data: BodyType<MatchScoreInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateCoverLetter>>,
+        TError,
+        {data: BodyType<MatchScoreInput>},
+        TContext
+      > => {
+      return useMutation(getGenerateCoverLetterMutationOptions(options));
+    }
+
+export const getGenerateInterviewPrepUrl = () => {
+
+
+
+
+  return `/api/ai/interview-prep`
+}
+
+/**
+ * @summary AI interview preparation guide
+ */
+export const generateInterviewPrep = async (interviewPrepAgentInput: InterviewPrepAgentInput, options?: RequestInit): Promise<InterviewPrep> => {
+
+  return customFetch<InterviewPrep>(getGenerateInterviewPrepUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      interviewPrepAgentInput,)
+  }
+);}
+
+
+
+
+export const getGenerateInterviewPrepMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateInterviewPrep>>, TError,{data: BodyType<InterviewPrepAgentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateInterviewPrep>>, TError,{data: BodyType<InterviewPrepAgentInput>}, TContext> => {
+
+const mutationKey = ['generateInterviewPrep'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateInterviewPrep>>, {data: BodyType<InterviewPrepAgentInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateInterviewPrep(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateInterviewPrepMutationResult = NonNullable<Awaited<ReturnType<typeof generateInterviewPrep>>>
+    export type GenerateInterviewPrepMutationBody = BodyType<InterviewPrepAgentInput>
+    export type GenerateInterviewPrepMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary AI interview preparation guide
+ */
+export const useGenerateInterviewPrep = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateInterviewPrep>>, TError,{data: BodyType<InterviewPrepAgentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateInterviewPrep>>,
+        TError,
+        {data: BodyType<InterviewPrepAgentInput>},
+        TContext
+      > => {
+      return useMutation(getGenerateInterviewPrepMutationOptions(options));
+    }
 
 export const getGetDashboardStatsUrl = () => {
 
