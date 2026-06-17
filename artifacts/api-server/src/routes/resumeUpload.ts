@@ -14,16 +14,15 @@ const upload = multer({
     const allowed = [
       "application/pdf",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "application/msword",
     ];
     if (
       allowed.includes(file.mimetype) ||
-      file.originalname.endsWith(".pdf") ||
-      file.originalname.endsWith(".docx")
+      file.originalname.toLowerCase().endsWith(".pdf") ||
+      file.originalname.toLowerCase().endsWith(".docx")
     ) {
       cb(null, true);
     } else {
-      cb(new Error("Only PDF and DOCX files are supported"));
+      cb(new Error("Only PDF and DOCX files are supported. Legacy .doc files are not accepted."));
     }
   },
 });

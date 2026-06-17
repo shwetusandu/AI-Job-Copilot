@@ -32,24 +32,92 @@ function htmlToText(html: string): string {
 }
 
 function isPrivateIp(ip: string): boolean {
-  // IPv4 private ranges
+  // Strip IPv6-mapped IPv4 prefix (::ffff:1.2.3.4 → 1.2.3.4)
+  const normalized = ip.replace(/^::ffff:/i, "");
+
   const privateRanges = [
-    /^127\./,           // loopback
-    /^10\./,            // Class A private
-    /^192\.168\./,      // Class C private
-    /^172\.(1[6-9]|2\d|3[01])\./,  // Class B private
-    /^169\.254\./,      // link-local
-    /^0\./,             // "this" network
-    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,  // CGNAT
+    /^127\./,                                       // loopback
+    /^10\./,                                        // Class A private
+    /^192\.168\./,                                  // Class C private
+    /^172\.(1[6-9]|2\d|3[01])\./,                  // Class B private
+    /^169\.254\./,                                  // link-local
+    /^0\./,                                         // "this" network
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,   // CGNAT (RFC 6598)
+    /^192\.0\.2\./,                                 // TEST-NET-1 (RFC 5737)
+    /^198\.51\.100\./,                              // TEST-NET-2
+    /^203\.0\.113\./,                               // TEST-NET-3
+    /^240\./,                                       // reserved
+    /^255\.255\.255\.255$/,                         // broadcast
   ];
-  // IPv6 private/loopback
   const privateV6 = [
     /^::1$/,            // loopback
+    /^::$/,             // unspecified
     /^fc/i,             // ULA
     /^fd/i,             // ULA
     /^fe80/i,           // link-local
+    /^ff/i,             // multicast
   ];
-  return privateRanges.some((r) => r.test(ip)) || privateV6.some((r) => r.test(ip));
+
+  if (normalized !== ip) {
+    // Was IPv6-mapped — validate the extracted IPv4 part
+    return privateRanges.some((r) => r.test(normalized));
+  }
+  return privateRanges.some((r) => r.test(normalized)) || privateV6.some((r) => r.test(normalized));
+}
+
+async function validateUrl(rawUrl: string): Promise<string | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return "Invalid URL format";
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return "Only http and https URLs are allowed";
+  }
+  try {
+    const addresses = await dns.lookup(parsed.hostname, { all: true });
+    if (addresses.length === 0) return "Could not resolve hostname";
+    for (const { address } of addresses) {
+      if (isPrivateIp(address)) return "URL points to a private or internal address";
+    }
+  } catch {
+    return "Could not resolve hostname";
+  }
+  return null; // valid
+}
+
+const MAX_REDIRECTS = 5;
+const FETCH_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (compatible; JobCopilot/1.0; +https://jobcopilot.app)",
+  Accept: "text/html,application/xhtml+xml",
+};
+
+async function safeFetch(startUrl: string, signal: AbortSignal): Promise<Response> {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const response = await fetch(currentUrl, {
+      signal,
+      redirect: "manual",
+      headers: FETCH_HEADERS,
+    });
+
+    // Not a redirect — return as-is
+    if (response.status < 300 || response.status >= 400) return response;
+
+    const location = response.headers.get("location");
+    if (!location) return response; // redirect without Location — treat as final
+
+    // Resolve relative Location header against current URL
+    const nextUrl = new URL(location, currentUrl).toString();
+
+    // Validate the redirect target before following it
+    const err = await validateUrl(nextUrl);
+    if (err) throw new Error(`Redirect blocked: ${err}`);
+
+    currentUrl = nextUrl;
+  }
+  throw new Error("Too many redirects");
 }
 
 router.post("/jobs/extract-url", requireAuth, async (req, res): Promise<void> => {
@@ -59,28 +127,10 @@ router.post("/jobs/extract-url", requireAuth, async (req, res): Promise<void> =>
     return;
   }
 
-  // SSRF: validate parsed hostname resolves to a public IP
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(url);
-  } catch {
-    res.status(400).json({ error: "Invalid URL format" });
-    return;
-  }
-  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-    res.status(400).json({ error: "Only http and https URLs are allowed" });
-    return;
-  }
-  try {
-    const addresses = await dns.lookup(parsedUrl.hostname, { all: true });
-    for (const { address } of addresses) {
-      if (isPrivateIp(address)) {
-        res.status(400).json({ error: "URL points to a private or internal address" });
-        return;
-      }
-    }
-  } catch {
-    res.status(400).json({ error: "Could not resolve hostname" });
+  // SSRF: validate the initial URL before fetching
+  const validationError = await validateUrl(url);
+  if (validationError) {
+    res.status(400).json({ error: validationError });
     return;
   }
 
@@ -88,14 +138,8 @@ router.post("/jobs/extract-url", requireAuth, async (req, res): Promise<void> =>
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (compatible; JobCopilot/1.0; +https://jobcopilot.app)",
-        Accept: "text/html,application/xhtml+xml",
-      },
-    });
+    // safeFetch follows redirects manually, validating each hop for SSRF
+    const response = await safeFetch(url, controller.signal);
     clearTimeout(timeout);
     if (!response.ok) {
       res.status(400).json({ error: `Failed to fetch URL (HTTP ${response.status}). The site may require login.` });
@@ -107,6 +151,8 @@ router.post("/jobs/extract-url", requireAuth, async (req, res): Promise<void> =>
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.includes("abort") || msg.includes("timeout")) {
       res.status(400).json({ error: "URL fetch timed out. Try a different URL." });
+    } else if (msg.startsWith("Redirect blocked:") || msg.includes("private") || msg.includes("internal")) {
+      res.status(400).json({ error: msg.replace("Redirect blocked: ", "") });
     } else {
       res.status(400).json({ error: "Could not fetch the URL. The site may block automated access." });
     }
