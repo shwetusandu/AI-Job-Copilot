@@ -9,6 +9,8 @@ import {
   UpdateJobParams,
   DeleteJobParams,
 } from "@workspace/api-zod";
+import { openai } from "@workspace/integrations-openai-ai-server";
+import { buildJobExtractionPrompt } from "../lib/prompts/jobExtraction";
 
 const router: IRouter = Router();
 
@@ -30,9 +32,22 @@ router.post("/jobs", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
+  let extractedRequirements: string | null = null;
+  try {
+    const prompt = buildJobExtractionPrompt(parsed.data.jdText);
+    const response = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 8192,
+      messages: [{ role: "user", content: prompt }],
+    });
+    extractedRequirements = response.choices[0]?.message?.content ?? null;
+  } catch (err) {
+    console.error("JD extraction AI failed:", err);
+  }
+
   const [job] = await db
     .insert(jobsTable)
-    .values({ ...parsed.data, userId })
+    .values({ ...parsed.data, userId, extractedRequirements })
     .returning();
 
   res.status(201).json(job);

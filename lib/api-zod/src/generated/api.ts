@@ -384,6 +384,77 @@ export const GetInterviewPrepResponse = zod.object({
 
 
 /**
+ * @summary Upload and parse a resume file (PDF or DOCX)
+ */
+export const UploadResumeFileBody = zod.object({
+  "file": zod.instanceof(File)
+})
+
+
+/**
+ * @summary AI match score between resume and job
+ */
+export const GetMatchScoreBody = zod.object({
+  "resumeId": zod.number(),
+  "jobId": zod.number()
+})
+
+export const GetMatchScoreResponse = zod.object({
+  "score": zod.number(),
+  "recommendation": zod.enum(['Apply', 'Consider', 'Skip']),
+  "strengths": zod.array(zod.string()),
+  "gaps": zod.array(zod.string()),
+  "summary": zod.string()
+})
+
+
+/**
+ * @summary AI analysis of missing skills
+ */
+export const GetMissingSkillsBody = zod.object({
+  "resumeId": zod.number(),
+  "jobId": zod.number()
+})
+
+export const GetMissingSkillsResponse = zod.object({
+  "missingSkills": zod.array(zod.object({
+  "skill": zod.string(),
+  "importance": zod.enum(['critical', 'important', 'nice-to-have']),
+  "suggestion": zod.string()
+})),
+  "missingKeywords": zod.array(zod.string()),
+  "improvements": zod.array(zod.string())
+})
+
+
+/**
+ * @summary AI resume tailoring for a specific job
+ */
+export const TailorResumeBody = zod.object({
+  "resumeId": zod.number(),
+  "jobId": zod.number()
+})
+
+
+/**
+ * @summary AI cover letter generation
+ */
+export const GenerateCoverLetterBody = zod.object({
+  "resumeId": zod.number(),
+  "jobId": zod.number()
+})
+
+
+/**
+ * @summary AI interview preparation guide
+ */
+export const GenerateInterviewPrepBody = zod.object({
+  "jobId": zod.number(),
+  "resumeId": zod.number().optional()
+})
+
+
+/**
  * @summary Get dashboard summary statistics
  */
 export const GetDashboardStatsResponse = zod.object({

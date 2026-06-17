@@ -24,6 +24,8 @@ tags:
     description: AI interview preparation
   - name: dashboard
     description: Dashboard aggregations
+  - name: ai
+    description: AI agent endpoints
 
 paths:
   /healthz:
@@ -516,6 +518,141 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  # ── Resume Upload & AI ────────────────────────────────────────────────────
+  /resumes/upload:
+    post:
+      operationId: uploadResumeFile
+      tags: [resumes]
+      summary: Upload and parse a resume file (PDF or DOCX)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Parsed resume
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resume"
+        "400":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  # ── AI Agents ─────────────────────────────────────────────────────────────
+  /ai/match-score:
+    post:
+      operationId: getMatchScore
+      tags: [ai]
+      summary: AI match score between resume and job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatchScoreInput"
+      responses:
+        "200":
+          description: Match score result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchScoreResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /ai/missing-skills:
+    post:
+      operationId: getMissingSkills
+      tags: [ai]
+      summary: AI analysis of missing skills
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatchScoreInput"
+      responses:
+        "200":
+          description: Missing skills result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MissingSkillsResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /ai/tailor-resume:
+    post:
+      operationId: tailorResume
+      tags: [ai]
+      summary: AI resume tailoring for a specific job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatchScoreInput"
+      responses:
+        "201":
+          description: Tailored resume saved and returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TailoredResume"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /ai/cover-letter:
+    post:
+      operationId: generateCoverLetter
+      tags: [ai]
+      summary: AI cover letter generation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatchScoreInput"
+      responses:
+        "201":
+          description: Cover letter saved and returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverLetter"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /ai/interview-prep:
+    post:
+      operationId: generateInterviewPrep
+      tags: [ai]
+      summary: AI interview preparation guide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InterviewPrepAgentInput"
+      responses:
+        "201":
+          description: Interview prep saved and returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InterviewPrep"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   # ── Dashboard ─────────────────────────────────────────────────────────────
   /dashboard/stats:
     get:
@@ -777,7 +914,76 @@ components:
         content:
           type: string
 
+    InterviewPrepAgentInput:
+      type: object
+      required: [jobId]
+      properties:
+        jobId:
+          type: integer
+        resumeId:
+          type: integer
+
     # ── Dashboard ─────────────────────────────────────────────────────────
+
+    # AI Agent Schemas
+    MatchScoreInput:
+      type: object
+      required: [resumeId, jobId]
+      properties:
+        resumeId:
+          type: integer
+        jobId:
+          type: integer
+
+    MatchScoreResult:
+      type: object
+      required: [score, recommendation, strengths, gaps, summary]
+      properties:
+        score:
+          type: integer
+        recommendation:
+          type: string
+          enum: [Apply, Consider, Skip]
+        strengths:
+          type: array
+          items:
+            type: string
+        gaps:
+          type: array
+          items:
+            type: string
+        summary:
+          type: string
+
+    MissingSkill:
+      type: object
+      required: [skill, importance, suggestion]
+      properties:
+        skill:
+          type: string
+        importance:
+          type: string
+          enum: [critical, important, nice-to-have]
+        suggestion:
+          type: string
+
+    MissingSkillsResult:
+      type: object
+      required: [missingSkills, missingKeywords, improvements]
+      properties:
+        missingSkills:
+          type: array
+          items:
+            $ref: "#/components/schemas/MissingSkill"
+        missingKeywords:
+          type: array
+          items:
+            type: string
+        improvements:
+          type: array
+          items:
+            type: string
+
     DashboardStats:
       type: object
       required: [totalApplications, byStatus, resumeCount, jobCount]

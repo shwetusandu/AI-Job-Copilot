@@ -3,7 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useListInterviewPreps,
   useListJobs,
+  useListResumes,
   useGetJob,
+  useGenerateInterviewPrep,
   getListInterviewPrepsQueryKey,
   getGetJobQueryKey,
 } from "@workspace/api-client-react";
@@ -13,8 +15,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { MessageSquare, Plus, ChevronDown, ChevronUp, Sparkles, Building2, Calendar } from "lucide-react";
+import { MessageSquare, Plus, ChevronDown, ChevronUp, Sparkles, Building2, Calendar, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 
 function PrepSessionCard({ prep }: { prep: { id: number; jobId: number; content: string; createdAt: string } }) {
   const [expanded, setExpanded] = useState(false);
@@ -75,18 +78,39 @@ function PrepSessionCard({ prep }: { prep: { id: number; jobId: number; content:
 
 export default function InterviewPrepPage() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string>("");
+  const [selectedResumeId, setSelectedResumeId] = useState<string>("");
 
   const { data: preps, isLoading } = useListInterviewPreps({
     query: { queryKey: getListInterviewPrepsQueryKey() },
   });
   const { data: jobs } = useListJobs();
+  const { data: resumes } = useListResumes();
+  const generatePrep = useGenerateInterviewPrep();
 
   const handleGenerate = () => {
-    // AI generation coming in Task 2 — this is a placeholder
-    setOpen(false);
-    setSelectedJobId("");
+    const jobId = parseInt(selectedJobId, 10);
+    const resumeIdNum = selectedResumeId && selectedResumeId !== "none" ? parseInt(selectedResumeId, 10) : undefined;
+    if (!jobId) return;
+    const body = resumeIdNum ? { jobId, resumeId: resumeIdNum } : { jobId };
+    generatePrep.mutate(
+      { data: body },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListInterviewPrepsQueryKey() });
+          setOpen(false);
+          setSelectedJobId("");
+          setSelectedResumeId("");
+          toast({ title: "Interview prep generated!", description: "Your personalized prep session is ready." });
+        },
+        onError: (err: unknown) => {
+          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? "Generation failed. Please try again.";
+          toast({ title: "Error", description: msg, variant: "destructive" });
+        },
+      },
+    );
   };
 
   return (
@@ -103,13 +127,16 @@ export default function InterviewPrepPage() {
               New Prep Session
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent aria-describedby="prep-dialog-description">
             <DialogHeader>
-              <DialogTitle>Start Interview Prep</DialogTitle>
+              <DialogTitle>Generate Interview Prep</DialogTitle>
             </DialogHeader>
+            <p id="prep-dialog-description" className="text-sm text-muted-foreground -mt-2 mb-1">
+              AI will analyze the job description and generate likely questions, ideal answers, and tips tailored to this role.
+            </p>
             <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label>Select a Job</Label>
+                <Label>Select a Job <span className="text-destructive">*</span></Label>
                 <Select value={selectedJobId} onValueChange={setSelectedJobId}>
                   <SelectTrigger data-testid="select-prep-job">
                     <SelectValue placeholder="Choose a job..." />
@@ -124,31 +151,47 @@ export default function InterviewPrepPage() {
                 </Select>
               </div>
 
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                <div className="flex items-start gap-3">
-                  <Sparkles className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-medium text-amber-900">AI generation coming soon</p>
-                    <p className="text-xs text-amber-700 mt-1">
-                      In the next update, the AI will analyze the job description and your resume to generate
-                      likely interview questions, ideal answers, and company research notes.
-                    </p>
-                  </div>
+              {resumes && resumes.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Resume <span className="text-muted-foreground text-xs">(optional — enhances questions)</span></Label>
+                  <Select value={selectedResumeId} onValueChange={setSelectedResumeId}>
+                    <SelectTrigger data-testid="select-prep-resume">
+                      <SelectValue placeholder="Use resume for personalization..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No resume</SelectItem>
+                      {resumes.map((r) => (
+                        <SelectItem key={r.id} value={String(r.id)}>{r.filename}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <div className="flex items-start gap-2">
+                  <Sparkles className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-muted-foreground">
+                    AI generates 8–12 likely interview questions with suggested answers, behavioral tips, and company research notes. Takes about 30 seconds.
+                  </p>
                 </div>
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={generatePrep.isPending}>
                   Cancel
                 </Button>
                 <Button
                   onClick={handleGenerate}
-                  disabled={!selectedJobId}
+                  disabled={!selectedJobId || generatePrep.isPending}
                   className="gap-2"
                   data-testid="btn-generate-prep"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  Generate Prep
+                  {generatePrep.isPending ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</>
+                  ) : (
+                    <><Sparkles className="w-4 h-4" /> Generate Prep</>
+                  )}
                 </Button>
               </div>
             </div>

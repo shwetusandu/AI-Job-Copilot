@@ -1,9 +1,15 @@
-import { useListResumes, useDeleteResume, getListResumesQueryKey } from "@workspace/api-client-react";
+import { useState, useRef } from "react";
+import {
+  useListResumes,
+  useDeleteResume,
+  useUploadResumeFile,
+  getListResumesQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { FileText, Upload, Trash2 } from "lucide-react";
+import { FileText, Upload, Trash2, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -13,20 +19,88 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+
+function ParsedSkillsView({ parsedSkills }: { parsedSkills: string | null }) {
+  if (!parsedSkills) {
+    return (
+      <div className="flex items-center justify-center h-full italic opacity-70 text-xs text-muted-foreground">
+        Processing...
+      </div>
+    );
+  }
+  try {
+    const parsed = JSON.parse(parsedSkills);
+    const skills: string[] = parsed.skills ?? [];
+    return (
+      <div className="space-y-2">
+        {skills.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {skills.slice(0, 8).map((s, i) => (
+              <span key={i} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
+                {s}
+              </span>
+            ))}
+            {skills.length > 8 && (
+              <span className="text-xs text-muted-foreground">+{skills.length - 8} more</span>
+            )}
+          </div>
+        )}
+        {parsed.summary && (
+          <p className="text-xs text-muted-foreground line-clamp-2">{parsed.summary}</p>
+        )}
+      </div>
+    );
+  } catch {
+    return <p className="text-xs text-muted-foreground line-clamp-4">{parsedSkills}</p>;
+  }
+}
 
 export default function ResumePage() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const { data: resumes, isLoading } = useListResumes({ query: { queryKey: getListResumesQueryKey() } });
   const deleteResume = useDeleteResume();
+  const uploadResume = useUploadResumeFile();
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSelectedFile(e.target.files?.[0] ?? null);
+  };
+
+  const handleUpload = () => {
+    if (!selectedFile) return;
+    uploadResume.mutate(
+      { data: { file: selectedFile } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListResumesQueryKey() });
+          setOpen(false);
+          setSelectedFile(null);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+          toast({ title: "Resume uploaded", description: "AI has parsed your resume successfully." });
+        },
+        onError: (err: unknown) => {
+          const msg =
+            (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
+            "Failed to upload. Please try again.";
+          toast({ title: "Upload failed", description: msg, variant: "destructive" });
+        },
+      },
+    );
+  };
 
   const handleDelete = (id: number) => {
-    if (confirm("Are you sure you want to delete this resume?")) {
+    if (confirm("Delete this resume?")) {
       deleteResume.mutate({ id }, {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListResumesQueryKey() });
-        }
+          toast({ title: "Resume deleted" });
+        },
       });
     }
   };
@@ -38,7 +112,7 @@ export default function ResumePage() {
           <h1 className="text-3xl font-bold tracking-tight">Resumes</h1>
           <p className="text-muted-foreground mt-1">Manage your base resumes for tailoring.</p>
         </div>
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2" data-testid="btn-upload-resume">
               <Upload className="w-4 h-4" />
@@ -49,17 +123,66 @@ export default function ResumePage() {
             <DialogHeader>
               <DialogTitle>Upload Resume</DialogTitle>
               <DialogDescription>
-                Upload your latest resume in PDF or Word format. AI parsing coming soon.
+                Upload your resume in PDF or DOCX format. AI will extract skills, experience, education, and more.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
-                <Label htmlFor="resume-file">File</Label>
-                <Input id="resume-file" type="file" />
+                <Label htmlFor="resume-file">File (PDF or DOCX, max 10MB)</Label>
+                <div
+                  className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 hover:bg-muted/30 transition-colors"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {selectedFile ? (
+                    <div className="flex items-center justify-center gap-2 text-sm">
+                      <CheckCircle2 className="w-5 h-5 text-green-500" />
+                      <span className="font-medium">{selectedFile.name}</span>
+                      <span className="text-muted-foreground">({(selectedFile.size / 1024).toFixed(0)} KB)</span>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <FileText className="w-10 h-10 mx-auto text-muted-foreground/50" />
+                      <p className="text-sm font-medium">Click to select a file</p>
+                      <p className="text-xs text-muted-foreground">PDF or DOCX</p>
+                    </div>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  id="resume-file"
+                  type="file"
+                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
               </div>
+              {uploadResume.isError && (
+                <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3">
+                  <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-destructive">
+                    {(uploadResume.error as { response?: { data?: { error?: string } } })?.response?.data?.error ??
+                      "Upload failed. Please try again."}
+                  </p>
+                </div>
+              )}
             </div>
-            <div className="flex justify-end">
-              <Button type="button" disabled>Upload</Button>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => { setOpen(false); setSelectedFile(null); }}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={!selectedFile || uploadResume.isPending}
+                onClick={handleUpload}
+                className="gap-2"
+                data-testid="btn-submit-upload"
+              >
+                {uploadResume.isPending ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Parsing...</>
+                ) : (
+                  <><Upload className="w-4 h-4" /> Upload & Parse</>
+                )}
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -67,7 +190,7 @@ export default function ResumePage() {
 
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-48 rounded-xl" />)}
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-48 rounded-xl" />)}
         </div>
       ) : !resumes || resumes.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center border border-dashed rounded-xl bg-muted/20">
@@ -79,45 +202,40 @@ export default function ResumePage() {
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {resumes.map(resume => (
+          {resumes.map((resume) => (
             <Card key={resume.id} className="flex flex-col">
               <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="p-2 bg-primary/10 rounded-md">
-                      <FileText className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-base truncate max-w-[200px]" title={resume.filename}>
-                        {resume.filename}
-                      </CardTitle>
-                      <CardDescription className="text-xs mt-0.5">
-                        Uploaded {format(new Date(resume.uploadedAt), 'MMM d, yyyy')}
-                      </CardDescription>
-                    </div>
+                <div className="flex items-center gap-2">
+                  <div className="p-2 bg-primary/10 rounded-md flex-shrink-0">
+                    <FileText className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <CardTitle className="text-base truncate" title={resume.filename}>
+                      {resume.filename}
+                    </CardTitle>
+                    <CardDescription className="text-xs mt-0.5">
+                      Uploaded {format(new Date(resume.uploadedAt), "MMM d, yyyy")}
+                    </CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="flex-1 pb-4">
-                <div className="text-xs text-muted-foreground bg-muted/50 rounded-md p-3 h-full overflow-hidden relative">
-                  {resume.parsedSkills ? (
-                    <div className="line-clamp-4">{resume.parsedSkills}</div>
-                  ) : (
-                    <div className="flex items-center justify-center h-full italic opacity-70">
-                      Processing skills...
-                    </div>
-                  )}
-                  <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-muted/50 to-transparent pointer-events-none" />
+                <div className="bg-muted/50 rounded-md p-3 min-h-[60px]">
+                  <ParsedSkillsView parsedSkills={resume.parsedSkills ?? null} />
                 </div>
               </CardContent>
-              <CardFooter className="pt-0 border-t border-border mt-auto flex justify-between">
-                <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-destructive" onClick={() => handleDelete(resume.id)} data-testid={`btn-delete-resume-${resume.id}`}>
+              <CardFooter className="pt-0 border-t flex justify-between">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-muted-foreground hover:text-destructive"
+                  onClick={() => handleDelete(resume.id)}
+                  data-testid={`btn-delete-resume-${resume.id}`}
+                >
                   <Trash2 className="w-3.5 h-3.5 mr-1" />
                   Delete
                 </Button>
-                <Button variant="outline" size="sm" className="text-xs" disabled>
-                  View Details
-                </Button>
+                <span className="text-xs text-muted-foreground self-center">Resume #{resume.id}</span>
               </CardFooter>
             </Card>
           ))}

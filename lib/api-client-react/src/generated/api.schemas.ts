@@ -160,6 +160,54 @@ export interface InterviewPrepInput {
   content: string;
 }
 
+export interface InterviewPrepAgentInput {
+  jobId: number;
+  resumeId?: number;
+}
+
+export interface MatchScoreInput {
+  resumeId: number;
+  jobId: number;
+}
+
+export type MatchScoreResultRecommendation = typeof MatchScoreResultRecommendation[keyof typeof MatchScoreResultRecommendation];
+
+
+export const MatchScoreResultRecommendation = {
+  Apply: 'Apply',
+  Consider: 'Consider',
+  Skip: 'Skip',
+} as const;
+
+export interface MatchScoreResult {
+  score: number;
+  recommendation: MatchScoreResultRecommendation;
+  strengths: string[];
+  gaps: string[];
+  summary: string;
+}
+
+export type MissingSkillImportance = typeof MissingSkillImportance[keyof typeof MissingSkillImportance];
+
+
+export const MissingSkillImportance = {
+  critical: 'critical',
+  important: 'important',
+  'nice-to-have': 'nice-to-have',
+} as const;
+
+export interface MissingSkill {
+  skill: string;
+  importance: MissingSkillImportance;
+  suggestion: string;
+}
+
+export interface MissingSkillsResult {
+  missingSkills: MissingSkill[];
+  missingKeywords: string[];
+  improvements: string[];
+}
+
 export type DashboardStatsByStatus = {
   saved: number;
   applied: number;
@@ -191,5 +239,9 @@ jobId?: number;
 
 export type ListCoverLettersParams = {
 jobId?: number;
+};
+
+export type UploadResumeFileBody = {
+  file: Blob;
 };
 
