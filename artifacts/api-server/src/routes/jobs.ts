@@ -142,7 +142,12 @@ router.post("/jobs/extract-url", requireAuth, async (req, res): Promise<void> =>
     const response = await safeFetch(url, controller.signal);
     clearTimeout(timeout);
     if (!response.ok) {
-      res.status(400).json({ error: `Failed to fetch URL (HTTP ${response.status}). The site may require login.` });
+      const hint = response.status === 403
+        ? "This site blocks automated access (HTTP 403). Copy and paste the job description manually."
+        : response.status === 401
+          ? "This page requires login (HTTP 401). Copy and paste the job description manually."
+          : `Failed to fetch URL (HTTP ${response.status}). The site may block scrapers — try pasting manually.`;
+      res.status(400).json({ error: hint });
       return;
     }
     const html = await response.text();

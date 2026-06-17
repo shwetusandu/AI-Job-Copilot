@@ -106,7 +106,7 @@ export default function InterviewPrepPage() {
           toast({ title: "Interview prep generated!", description: "Your personalized prep session is ready." });
         },
         onError: (err: unknown) => {
-          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? "Generation failed. Please try again.";
+          const msg = (err as { data?: { error?: string }; message?: string })?.data?.error ?? (err as { message?: string })?.message ?? "Generation failed. Please try again.";
           toast({ title: "Error", description: msg, variant: "destructive" });
         },
       },
