@@ -11,6 +11,7 @@ import {
 } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { buildJobExtractionPrompt } from "../lib/prompts/jobExtraction";
+import dns from "dns/promises";
 
 const router: IRouter = Router();
 
@@ -30,10 +31,56 @@ function htmlToText(html: string): string {
     .trim();
 }
 
+function isPrivateIp(ip: string): boolean {
+  // IPv4 private ranges
+  const privateRanges = [
+    /^127\./,           // loopback
+    /^10\./,            // Class A private
+    /^192\.168\./,      // Class C private
+    /^172\.(1[6-9]|2\d|3[01])\./,  // Class B private
+    /^169\.254\./,      // link-local
+    /^0\./,             // "this" network
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,  // CGNAT
+  ];
+  // IPv6 private/loopback
+  const privateV6 = [
+    /^::1$/,            // loopback
+    /^fc/i,             // ULA
+    /^fd/i,             // ULA
+    /^fe80/i,           // link-local
+  ];
+  return privateRanges.some((r) => r.test(ip)) || privateV6.some((r) => r.test(ip));
+}
+
 router.post("/jobs/extract-url", requireAuth, async (req, res): Promise<void> => {
   const { url } = (req.body ?? {}) as { url?: string };
   if (!url || typeof url !== "string" || !url.startsWith("http")) {
     res.status(400).json({ error: "A valid http(s) URL is required" });
+    return;
+  }
+
+  // SSRF: validate parsed hostname resolves to a public IP
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    res.status(400).json({ error: "Invalid URL format" });
+    return;
+  }
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    res.status(400).json({ error: "Only http and https URLs are allowed" });
+    return;
+  }
+  try {
+    const addresses = await dns.lookup(parsedUrl.hostname, { all: true });
+    for (const { address } of addresses) {
+      if (isPrivateIp(address)) {
+        res.status(400).json({ error: "URL points to a private or internal address" });
+        return;
+      }
+    }
+  } catch {
+    res.status(400).json({ error: "Could not resolve hostname" });
     return;
   }
 

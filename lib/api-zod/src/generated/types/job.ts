@@ -16,5 +16,9 @@ export interface Job {
   extractedRequirements?: string | null;
   /** @nullable */
   matchScore?: number | null;
+  /** @nullable */
+  matchScoreData?: string | null;
+  /** @nullable */
+  missingSkillsData?: string | null;
   createdAt: Date;
 }

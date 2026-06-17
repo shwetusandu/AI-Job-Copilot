@@ -77,11 +77,11 @@ router.post("/ai/match-score", requireAuth, async (req, res): Promise<void> => {
   try {
     const prompt = buildMatchScorePrompt(resume.rawText, job.jdText);
     const aiText = await callAI(prompt);
-    const result = parseJsonResponse<{ score: number }>(aiText);
+    const result = parseJsonResponse<{ score: number; recommendation: string; strengths: string[]; gaps: string[]; summary: string }>(aiText);
 
     await db
       .update(jobsTable)
-      .set({ matchScore: result.score })
+      .set({ matchScore: result.score, matchScoreData: JSON.stringify(result) })
       .where(and(eq(jobsTable.id, job.id), eq(jobsTable.userId, userId)));
 
     res.json(result);
@@ -109,6 +109,12 @@ router.post("/ai/missing-skills", requireAuth, async (req, res): Promise<void> =
     const prompt = buildMissingSkillsPrompt(resume.rawText, job.jdText);
     const aiText = await callAI(prompt);
     const result = parseJsonResponse(aiText);
+
+    await db
+      .update(jobsTable)
+      .set({ missingSkillsData: JSON.stringify(result) })
+      .where(and(eq(jobsTable.id, job.id), eq(jobsTable.userId, userId)));
+
     res.json(result);
   } catch (err) {
     console.error("missing-skills AI error:", err);

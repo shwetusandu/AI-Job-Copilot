@@ -10,6 +10,8 @@ export const jobsTable = pgTable("jobs", {
   jdText: text("jd_text").notNull(),
   extractedRequirements: text("extracted_requirements"),
   matchScore: integer("match_score"),
+  matchScoreData: text("match_score_data"),
+  missingSkillsData: text("missing_skills_data"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
