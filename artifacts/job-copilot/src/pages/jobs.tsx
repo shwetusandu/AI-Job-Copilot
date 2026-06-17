@@ -106,8 +106,10 @@ export default function JobsPage() {
           toast({ title: "Job details extracted!", description: "Review and save when ready." });
         },
         onError: (err: unknown) => {
+          const apiErr = err as { data?: { error?: string }; message?: string };
           const msg =
-            (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
+            apiErr?.data?.error ??
+            apiErr?.message ??
             "Could not extract job details. The site may require login — try pasting manually.";
           setUrlError(msg);
         },

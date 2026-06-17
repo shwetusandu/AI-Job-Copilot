@@ -176,7 +176,7 @@ export default function JobDetailPage() {
           toast({ title: "Match score calculated" });
         },
         onError: (err: unknown) => {
-          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? "Analysis failed";
+          const msg = (err as { data?: { error?: string }; message?: string })?.data?.error ?? (err as { message?: string })?.message ?? "Analysis failed";
           toast({ title: "Error", description: msg, variant: "destructive" });
         },
       },
@@ -192,7 +192,7 @@ export default function JobDetailPage() {
           setMissingSkillsResult(result as typeof missingSkillsResult);
         },
         onError: (err: unknown) => {
-          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? "Analysis failed";
+          const msg = (err as { data?: { error?: string }; message?: string })?.data?.error ?? (err as { message?: string })?.message ?? "Analysis failed";
           toast({ title: "Error", description: msg, variant: "destructive" });
         },
       },
@@ -209,7 +209,7 @@ export default function JobDetailPage() {
           toast({ title: "Tailored resume generated", description: "Scroll down to see your tailored resume." });
         },
         onError: (err: unknown) => {
-          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? "Generation failed";
+          const msg = (err as { data?: { error?: string }; message?: string })?.data?.error ?? (err as { message?: string })?.message ?? "Generation failed";
           toast({ title: "Error", description: msg, variant: "destructive" });
         },
       },
@@ -226,7 +226,7 @@ export default function JobDetailPage() {
           toast({ title: "Cover letter generated" });
         },
         onError: (err: unknown) => {
-          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? "Generation failed";
+          const msg = (err as { data?: { error?: string }; message?: string })?.data?.error ?? (err as { message?: string })?.message ?? "Generation failed";
           toast({ title: "Error", description: msg, variant: "destructive" });
         },
       },
