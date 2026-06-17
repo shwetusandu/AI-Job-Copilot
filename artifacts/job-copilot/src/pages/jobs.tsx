@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -49,6 +50,7 @@ export default function JobsPage() {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"manual" | "url">("manual");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"newest" | "best-match" | "company">("newest");
   const [urlInput, setUrlInput] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -132,11 +134,24 @@ export default function JobsPage() {
     }
   };
 
-  const filteredJobs = (jobs ?? []).filter((job) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return job.title.toLowerCase().includes(q) || job.company.toLowerCase().includes(q);
-  });
+  const filteredJobs = [...(jobs ?? [])]
+    .filter((job) => {
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return job.title.toLowerCase().includes(q) || job.company.toLowerCase().includes(q);
+    })
+    .sort((a, b) => {
+      if (sortBy === "best-match") {
+        const sa = a.matchScore ?? -1;
+        const sb = b.matchScore ?? -1;
+        return sb - sa;
+      }
+      if (sortBy === "company") {
+        return a.company.localeCompare(b.company);
+      }
+      // newest (default)
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
   const hasJobs = jobs && jobs.length > 0;
 
@@ -289,27 +304,39 @@ export default function JobsPage() {
         </Dialog>
       </div>
 
-      {/* ── Search Bar ── */}
+      {/* ── Search Bar + Sort ── */}
       {hasJobs && (
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-          <Input
-            ref={searchRef}
-            placeholder="Search by title or company…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 pr-9"
-            data-testid="input-job-search"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Clear search"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative flex-1 min-w-48 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input
+              ref={searchRef}
+              placeholder="Search by title or company…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-9"
+              data-testid="input-job-search"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Clear search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
+            <SelectTrigger className="w-40 h-9 text-sm" data-testid="select-job-sort">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">Newest first</SelectItem>
+              <SelectItem value="best-match">Best match</SelectItem>
+              <SelectItem value="company">Company A–Z</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       )}
 
